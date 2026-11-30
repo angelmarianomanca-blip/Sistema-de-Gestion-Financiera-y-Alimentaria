@@ -91,8 +91,11 @@ const PRODUCTOS_SEED: Array<{
 async function runSeed() {
   console.log("SIGFAF v1.0 — Iniciando seed idempotente vía servicios de dominio...");
 
-  await client.execute("PRAGMA foreign_keys = ON;");
-  await client.execute("PRAGMA busy_timeout = 5000;");
+  const url = process.env.DATABASE_URL || "file:./local.db";
+  if (url.startsWith("file:")) {
+    await client.execute("PRAGMA foreign_keys = ON;");
+    await client.execute("PRAGMA busy_timeout = 5000;");
+  }
 
   // Verificación de idempotencia: si ya fue poblado, salir limpio sin duplicar
   const existingAdmin = await db

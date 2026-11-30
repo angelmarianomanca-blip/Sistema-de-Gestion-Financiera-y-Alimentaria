@@ -3,10 +3,13 @@ import { migrate } from "drizzle-orm/libsql/migrator";
 import { client, db } from "./index";
 
 async function main() {
-  await client.execute("PRAGMA foreign_keys = ON;");
-  await client.execute("PRAGMA busy_timeout = 5000;");
+  const url = process.env.DATABASE_URL || "file:./local.db";
+  if (url.startsWith("file:")) {
+    await client.execute("PRAGMA foreign_keys = ON;");
+    await client.execute("PRAGMA busy_timeout = 5000;");
+  }
   await migrate(db, { migrationsFolder: "./drizzle" });
-  console.log("Migraciones aplicadas correctamente en", process.env.DATABASE_URL || "file:./local.db");
+  console.log("Migraciones aplicadas correctamente en", url);
 }
 
 main()

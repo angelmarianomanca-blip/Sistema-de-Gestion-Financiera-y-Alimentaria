@@ -9,10 +9,23 @@ import {
   AlertCircle,
   ShieldCheck,
   Share,
-  MoreVertical
+  MoreVertical,
+  Palette,
+  Sun,
+  Moon,
+  Check
 } from "lucide-react";
 import { cambiarPasswordPropiaAction } from "@/actions/sigfaf.actions";
 import type { AuthUser } from "@/lib/session";
+import {
+  applyDarkMode,
+  applyThemePalette,
+  getStoredDarkMode,
+  getStoredPalette,
+  SIGFAF_THEMES,
+  THEME_CHANGE_EVENT,
+  type ThemePaletteId
+} from "@/lib/themes";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -45,6 +58,18 @@ export function PerfilClient({
   const [deferredPrompt, setDeferredPrompt] =
     React.useState<BeforeInstallPromptEvent | null>(null);
   const [isStandalone, setIsStandalone] = React.useState(false);
+  const [palette, setPalette] = React.useState<ThemePaletteId>("bosque");
+  const [dark, setDark] = React.useState(false);
+
+  React.useEffect(() => {
+    const sync = () => {
+      setPalette(getStoredPalette());
+      setDark(getStoredDarkMode());
+    };
+    sync();
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
+  }, []);
 
   React.useEffect(() => {
     setIsStandalone(
@@ -97,8 +122,94 @@ export function PerfilClient({
     <Stack gap="lg">
       <PageHeader
         title="Mi Perfil y App Móvil (PWA)"
-        description="Administrá tu contraseña personal e instalá SIGFAF en el celular para usarlo en el supermercado y la cocina."
+        description="Administrá tu contraseña personal, elegí la temática de colores e instalá SIGFAF en el celular."
       />
+
+      {/* SELECTOR VISUAL DE TEMÁTICAS DE COLORES */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <Palette className="h-4 w-4 text-primary" />
+                <CardTitle>Temática y Colores de la App</CardTitle>
+              </div>
+              <CardDescription className="mt-1">
+                Elegí la paleta que más te guste. Se guarda en este dispositivo y combina con modo Claro u Oscuro.
+              </CardDescription>
+            </div>
+            <div className="inline-flex rounded-xl border border-border bg-secondary/50 p-1">
+              <button
+                type="button"
+                onClick={() => applyDarkMode(false)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  !dark
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Sun className="h-3.5 w-3.5" /> Claro
+              </button>
+              <button
+                type="button"
+                onClick={() => applyDarkMode(true)}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                  dark
+                    ? "bg-card text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <Moon className="h-3.5 w-3.5" /> Oscuro
+              </button>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {SIGFAF_THEMES.map((t) => {
+              const active = palette === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => applyThemePalette(t.id)}
+                  className={`rounded-2xl border p-3.5 text-left transition-all space-y-2 ${
+                    active
+                      ? "border-2 border-primary bg-primary/5 shadow-sm"
+                      : "border-border bg-background hover:bg-secondary/50"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="h-6 w-6 rounded-full border border-black/10 shadow-sm"
+                        style={{ backgroundColor: t.primaryHex }}
+                      />
+                      <span
+                        className="h-5 w-5 rounded-full border border-black/10 shadow-sm"
+                        style={{ backgroundColor: t.warmHex }}
+                      />
+                      <span
+                        className="h-4 w-4 rounded-full border border-black/15"
+                        style={{ backgroundColor: t.bgHex }}
+                      />
+                    </div>
+                    {active ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                        <Check className="h-3 w-3" /> Activa
+                      </span>
+                    ) : null}
+                  </div>
+                  <div>
+                    <p className="text-sm font-extrabold text-foreground">{t.nombre}</p>
+                    <p className="text-[11px] text-muted-foreground">{t.descripcion}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       <Grid cols={2}>
         {/* CAMBIO DE CONTRASEÑA PROPIA */}

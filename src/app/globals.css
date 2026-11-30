@@ -29,7 +29,7 @@
     --radius: 0.85rem;
   }
 
-  /* Modo Oscuro Cálido opcional */
+  /* Modo Oscuro Cálido opcional (Hogar Pino por defecto) */
   .dark {
     --background: 24 12% 8%;        /* #151311 */
     --foreground: 36 24% 95%;       /* #f5f2ed */
@@ -52,6 +52,210 @@
     --border: 26 11% 24%;
     --input: 26 11% 26%;
     --ring: 160 39% 48%;
+  }
+
+  /* ========================================================================
+     Temáticas de color seleccionables (Claro + Oscuro)
+     ======================================================================== */
+
+  /* 2. Costa Azul */
+  :root[data-theme="oceano"] {
+    --background: 206 45% 97%;
+    --foreground: 212 24% 15%;
+    --primary: 199 62% 30%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 204 32% 92%;
+    --secondary-foreground: 212 22% 18%;
+    --muted: 204 28% 93%;
+    --muted-foreground: 210 14% 38%;
+    --accent: 16 65% 94%;
+    --accent-foreground: 16 60% 42%;
+    --warm: 16 66% 55%;
+    --warm-foreground: 0 0% 100%;
+    --border: 204 24% 83%;
+    --input: 204 24% 80%;
+    --ring: 199 62% 30%;
+  }
+  .dark[data-theme="oceano"] {
+    --background: 212 28% 9%;
+    --foreground: 204 28% 95%;
+    --card: 212 24% 12%;
+    --card-foreground: 204 28% 95%;
+    --popover: 212 24% 12%;
+    --popover-foreground: 204 28% 95%;
+    --primary: 198 68% 54%;
+    --primary-foreground: 212 35% 10%;
+    --secondary: 212 22% 18%;
+    --secondary-foreground: 204 22% 90%;
+    --muted: 212 20% 18%;
+    --muted-foreground: 206 16% 68%;
+    --accent: 16 40% 20%;
+    --accent-foreground: 16 75% 70%;
+    --warm: 16 72% 62%;
+    --warm-foreground: 212 28% 10%;
+    --border: 212 20% 24%;
+    --input: 212 20% 26%;
+    --ring: 198 68% 54%;
+  }
+
+  /* 3. Otoño Cálido */
+  :root[data-theme="terracota"] {
+    --background: 34 48% 97%;
+    --foreground: 20 18% 15%;
+    --primary: 16 61% 45%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 32 34% 92%;
+    --secondary-foreground: 20 18% 18%;
+    --muted: 32 30% 93%;
+    --muted-foreground: 22 12% 38%;
+    --accent: 118 22% 92%;
+    --accent-foreground: 118 26% 32%;
+    --warm: 118 20% 35%;
+    --warm-foreground: 0 0% 100%;
+    --border: 28 24% 83%;
+    --input: 28 24% 80%;
+    --ring: 16 61% 45%;
+  }
+  .dark[data-theme="terracota"] {
+    --background: 20 16% 8%;
+    --foreground: 34 26% 95%;
+    --card: 20 14% 12%;
+    --card-foreground: 34 26% 95%;
+    --popover: 20 14% 12%;
+    --popover-foreground: 34 26% 95%;
+    --primary: 16 72% 58%;
+    --primary-foreground: 20 20% 10%;
+    --secondary: 22 14% 17%;
+    --secondary-foreground: 34 22% 90%;
+    --muted: 22 12% 17%;
+    --muted-foreground: 28 12% 68%;
+    --accent: 118 20% 18%;
+    --accent-foreground: 118 35% 70%;
+    --warm: 118 32% 54%;
+    --warm-foreground: 20 16% 10%;
+    --border: 22 14% 24%;
+    --input: 22 14% 26%;
+    --ring: 16 72% 58%;
+  }
+
+  /* 4. Lavanda Suave */
+  :root[data-theme="lavanda"] {
+    --background: 270 36% 98%;
+    --foreground: 266 18% 16%;
+    --primary: 266 33% 41%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 268 24% 93%;
+    --secondary-foreground: 266 18% 20%;
+    --muted: 268 20% 94%;
+    --muted-foreground: 266 10% 40%;
+    --accent: 14 55% 94%;
+    --accent-foreground: 14 52% 44%;
+    --warm: 14 52% 55%;
+    --warm-foreground: 0 0% 100%;
+    --border: 266 18% 85%;
+    --input: 266 18% 82%;
+    --ring: 266 33% 41%;
+  }
+  .dark[data-theme="lavanda"] {
+    --background: 268 20% 9%;
+    --foreground: 270 24% 95%;
+    --card: 268 18% 13%;
+    --card-foreground: 270 24% 95%;
+    --popover: 268 18% 13%;
+    --popover-foreground: 270 24% 95%;
+    --primary: 266 55% 68%;
+    --primary-foreground: 268 28% 11%;
+    --secondary: 268 16% 18%;
+    --secondary-foreground: 270 20% 90%;
+    --muted: 268 14% 18%;
+    --muted-foreground: 268 12% 70%;
+    --accent: 14 35% 20%;
+    --accent-foreground: 14 68% 72%;
+    --warm: 14 64% 64%;
+    --warm-foreground: 268 20% 10%;
+    --border: 268 16% 25%;
+    --input: 268 16% 27%;
+    --ring: 266 55% 68%;
+  }
+
+  /* 5. Jardín Oliva */
+  :root[data-theme="oliva"] {
+    --background: 64 32% 96%;
+    --foreground: 80 16% 15%;
+    --primary: 98 28% 33%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 66 24% 91%;
+    --secondary-foreground: 80 16% 18%;
+    --muted: 66 22% 92%;
+    --muted-foreground: 80 10% 38%;
+    --accent: 34 62% 92%;
+    --accent-foreground: 32 64% 38%;
+    --warm: 32 64% 47%;
+    --warm-foreground: 0 0% 100%;
+    --border: 72 18% 82%;
+    --input: 72 18% 79%;
+    --ring: 98 28% 33%;
+  }
+  .dark[data-theme="oliva"] {
+    --background: 80 14% 8%;
+    --foreground: 64 20% 94%;
+    --card: 80 12% 12%;
+    --card-foreground: 64 20% 94%;
+    --popover: 80 12% 12%;
+    --popover-foreground: 64 20% 94%;
+    --primary: 98 38% 52%;
+    --primary-foreground: 80 20% 10%;
+    --secondary: 80 12% 17%;
+    --secondary-foreground: 64 16% 90%;
+    --muted: 80 10% 17%;
+    --muted-foreground: 72 10% 68%;
+    --accent: 32 36% 19%;
+    --accent-foreground: 32 72% 68%;
+    --warm: 32 72% 58%;
+    --warm-foreground: 80 14% 10%;
+    --border: 80 12% 24%;
+    --input: 80 12% 26%;
+    --ring: 98 38% 52%;
+  }
+
+  /* 6. Grafito Clásico */
+  :root[data-theme="grafito"] {
+    --background: 210 25% 98%;
+    --foreground: 222 24% 14%;
+    --primary: 215 25% 27%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 214 20% 93%;
+    --secondary-foreground: 222 22% 18%;
+    --muted: 214 18% 94%;
+    --muted-foreground: 215 14% 38%;
+    --accent: 32 65% 93%;
+    --accent-foreground: 30 65% 38%;
+    --warm: 30 65% 48%;
+    --warm-foreground: 0 0% 100%;
+    --border: 214 18% 84%;
+    --input: 214 18% 81%;
+    --ring: 215 25% 27%;
+  }
+  .dark[data-theme="grafito"] {
+    --background: 222 22% 8%;
+    --foreground: 210 20% 95%;
+    --card: 222 20% 12%;
+    --card-foreground: 210 20% 95%;
+    --popover: 222 20% 12%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 213 38% 64%;
+    --primary-foreground: 222 30% 10%;
+    --secondary: 222 18% 17%;
+    --secondary-foreground: 210 18% 90%;
+    --muted: 222 16% 17%;
+    --muted-foreground: 215 14% 68%;
+    --accent: 30 38% 19%;
+    --accent-foreground: 30 74% 68%;
+    --warm: 30 74% 58%;
+    --warm-foreground: 222 22% 10%;
+    --border: 222 16% 24%;
+    --input: 222 16% 26%;
+    --ring: 213 38% 64%;
   }
 
   * {

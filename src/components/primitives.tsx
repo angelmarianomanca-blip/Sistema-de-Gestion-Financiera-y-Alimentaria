@@ -274,7 +274,7 @@ export function FamilyLogo({ size = 40 }: { size?: number }) {
       className="shrink-0"
       aria-label="Logo SIGFAF Familia Manca"
     >
-      <rect width="48" height="48" rx="14" fill="#2d6a57" />
+      <rect width="48" height="48" rx="14" fill="hsl(var(--primary))" />
       <path
         d="M9 23.5L24 11L39 23.5"
         stroke="#f5d0b5"
@@ -282,14 +282,14 @@ export function FamilyLogo({ size = 40 }: { size?: number }) {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M33 15.5V11.5H36.5V18.5" fill="#e0835a" />
+      <path d="M33 15.5V11.5H36.5V18.5" fill="hsl(var(--warm))" />
       <path
         d="M14 22.5V35.5C14 36.88 15.12 38 16.5 38H31.5C32.88 38 34 36.88 34 35.5V22.5"
         fill="#faf7f2"
       />
       <path
         d="M24 33.2C24 33.2 18.6 29.7 18.6 26.2C18.6 24.4 20 23.2 21.6 23.2C22.6 23.2 23.5 23.8 24 24.6C24.5 23.8 25.4 23.2 26.4 23.2C28 23.2 29.4 24.4 29.4 26.2C29.4 29.7 24 33.2 24 33.2Z"
-        fill="#c2653c"
+        fill="hsl(var(--warm))"
       />
     </svg>
   );

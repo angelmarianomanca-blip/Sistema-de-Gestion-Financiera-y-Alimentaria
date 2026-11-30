@@ -20,9 +20,20 @@ import {
   Sun,
   Moon,
   LogOut,
-  Smartphone
+  Smartphone,
+  Palette,
+  Check
 } from "lucide-react";
 import type { AuthUser } from "@/lib/session";
+import {
+  applyDarkMode,
+  applyThemePalette,
+  getStoredDarkMode,
+  getStoredPalette,
+  SIGFAF_THEMES,
+  THEME_CHANGE_EVENT,
+  type ThemePaletteId
+} from "@/lib/themes";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { FamilyLogo, StatusBadge } from "./primitives";
@@ -83,20 +94,48 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [dark, setDark] = React.useState(false);
+  const [palette, setPalette] = React.useState<ThemePaletteId>("bosque");
+  const [paletteOpen, setPaletteOpen] = React.useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+  const paletteRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
-    const saved = window.localStorage.getItem("sigfaf_theme");
-    const isDark = saved === "dark";
-    setDark(isDark);
-    document.documentElement.classList.toggle("dark", isDark);
+    const syncTheme = () => {
+      const isDark = getStoredDarkMode();
+      const savedPalette = getStoredPalette();
+      setDark(isDark);
+      setPalette(savedPalette);
+      document.documentElement.classList.toggle("dark", isDark);
+      if (savedPalette === "bosque") {
+        document.documentElement.removeAttribute("data-theme");
+      } else {
+        document.documentElement.setAttribute("data-theme", savedPalette);
+      }
+    };
+
+    syncTheme();
+    window.addEventListener(THEME_CHANGE_EVENT, syncTheme);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, syncTheme);
   }, []);
 
+  React.useEffect(() => {
+    if (!paletteOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (paletteRef.current && !paletteRef.current.contains(e.target as Node)) {
+        setPaletteOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onOutside);
+    return () => document.removeEventListener("mousedown", onOutside);
+  }, [paletteOpen]);
+
   function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    window.localStorage.setItem("sigfaf_theme", next ? "dark" : "light");
+    applyDarkMode(!dark);
+  }
+
+  function selectPalette(id: ThemePaletteId) {
+    applyThemePalette(id);
+    setPaletteOpen(false);
   }
 
   async function handleLogout() {
@@ -224,6 +263,61 @@ export function AppShell({
                 </span>
               </Link>
             </Button>
+
+            {/* SELECTOR DE TEMÁTICAS DE COLOR */}
+            <div className="relative" ref={paletteRef}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setPaletteOpen((v) => !v)}
+                title="Cambiar temática de colores"
+                className="gap-1.5"
+              >
+                <Palette className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">Colores</span>
+              </Button>
+
+              {paletteOpen ? (
+                <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-border bg-card p-2.5 shadow-xl z-40 space-y-1">
+                  <p className="px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-muted-foreground">
+                    Temática de colores
+                  </p>
+                  {SIGFAF_THEMES.map((t) => {
+                    const active = palette === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => selectPalette(t.id)}
+                        className={cn(
+                          "w-full flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors",
+                          active
+                            ? "bg-primary/10 text-foreground font-bold"
+                            : "hover:bg-secondary text-foreground"
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0">
+                          <span className="flex items-center -space-x-1 shrink-0">
+                            <span
+                              className="h-4 w-4 rounded-full border border-white shadow-sm"
+                              style={{ backgroundColor: t.primaryHex }}
+                            />
+                            <span
+                              className="h-4 w-4 rounded-full border border-white shadow-sm"
+                              style={{ backgroundColor: t.warmHex }}
+                            />
+                          </span>
+                          <span className="truncate text-xs">{t.nombre}</span>
+                        </span>
+                        {active ? (
+                          <Check className="h-3.5 w-3.5 text-primary shrink-0" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
 
             <Button
               variant="outline"

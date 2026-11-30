@@ -154,9 +154,39 @@ export function AppShell({
     .toUpperCase();
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
+    <div className="relative min-h-screen flex bg-background text-foreground overflow-x-clip">
+      {/* FONDO ATMOSFÉRICO GLOBAL (Haces diagonales + anillo luminoso acorde a la temática activa) */}
+      <div
+        aria-hidden="true"
+        className="no-print pointer-events-none fixed inset-0 overflow-hidden z-0"
+      >
+        <div
+          className="absolute -inset-[25%] opacity-20 dark:opacity-45 transition-opacity"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(122deg, transparent 0px, transparent 130px, hsl(var(--primary) / 0.06) 131px, hsl(var(--primary) / 0.11) 150px, transparent 210px)"
+          }}
+        />
+        <div className="hidden dark:block absolute -top-40 left-[22%] h-[140%] w-px rotate-[28deg] bg-gradient-to-b from-transparent via-white/15 to-transparent blur-[1px]" />
+        <div
+          className="absolute -right-36 -top-24 h-[520px] w-[520px] rounded-full blur-3xl opacity-20 dark:opacity-35"
+          style={{
+            background:
+              "radial-gradient(circle, hsl(var(--primary) / 0.55) 0%, hsl(var(--warm) / 0.25) 55%, transparent 75%)"
+          }}
+        />
+        <div
+          className="hidden dark:block absolute -right-28 top-1/2 -translate-y-1/2 h-[460px] w-[460px] rounded-full border-[20px]"
+          style={{
+            borderColor: "hsl(var(--primary) / 0.08)",
+            boxShadow:
+              "0 0 80px hsl(var(--primary) / 0.14), inset 0 0 60px hsl(var(--warm) / 0.08)"
+          }}
+        />
+      </div>
+
       {/* SIDEBAR ESCRITORIO (>= 1024px) */}
-      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-border bg-card z-30">
+      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-border/75 bg-card/75 backdrop-blur-2xl z-30">
         <div className="flex flex-col flex-1 overflow-y-auto p-4 space-y-5">
           <Link href="/" className="flex items-center gap-3 px-1">
             <FamilyLogo size={40} />
@@ -229,9 +259,9 @@ export function AppShell({
       </aside>
 
       {/* CONTENIDO PRINCIPAL */}
-      <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
+      <div className="relative z-10 flex flex-1 flex-col lg:pl-64 min-w-0">
         {/* TOPBAR ADAPTATIVO */}
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-card/95 backdrop-blur px-4 lg:px-6">
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border/75 bg-card/70 backdrop-blur-2xl px-4 lg:px-6">
           <div className="flex items-center gap-2.5 min-w-0">
             <Link href="/" className="flex lg:hidden items-center gap-2">
               <FamilyLogo size={32} />
@@ -406,7 +436,7 @@ export function AppShell({
       ) : null}
 
       {/* BOTTOM BAR MÓVIL FIJA (< 1024px) — 4 accesos + Menú (§4 / §8) */}
-      <nav className="no-print fixed bottom-0 inset-x-0 z-30 h-16 border-t border-border bg-card grid grid-cols-5 lg:hidden">
+      <nav className="no-print fixed bottom-0 inset-x-0 z-30 h-16 border-t border-border/75 bg-card/85 backdrop-blur-2xl grid grid-cols-5 lg:hidden">
         {MOBILE_BOTTOM_ITEMS.map((item) => {
           const Icon = item.icon;
           const active = isNavActive(item.href, pathname);

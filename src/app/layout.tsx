@@ -51,7 +51,7 @@ export default function RootLayout({
   return (
     <html
       lang="es-AR"
-      className={`${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen font-sans antialiased bg-background text-foreground">

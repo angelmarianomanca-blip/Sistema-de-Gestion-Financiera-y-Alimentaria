@@ -81,8 +81,10 @@ export function getStoredPalette(): ThemePaletteId {
 }
 
 export function getStoredDarkMode(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.localStorage.getItem(MODE_STORAGE_KEY) === "dark";
+  if (typeof window === "undefined") return true;
+  const saved = window.localStorage.getItem(MODE_STORAGE_KEY);
+  if (saved === "light") return false;
+  return true;
 }
 
 export function applyThemePalette(palette: ThemePaletteId): void {

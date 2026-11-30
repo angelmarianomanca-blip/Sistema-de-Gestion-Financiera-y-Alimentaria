@@ -78,7 +78,7 @@ export function DashboardCharts({
     plugins: {
       legend: {
         position: "bottom" as const,
-        labels: { boxWidth: 12, font: { size: 12 } }
+        labels: { boxWidth: 12, font: { size: 12 }, color: "#9ca3af" }
       },
       tooltip: {
         callbacks: {
@@ -88,11 +88,17 @@ export function DashboardCharts({
       }
     },
     scales: {
+      x: {
+        ticks: { color: "#9ca3af" },
+        grid: { color: "rgba(148, 163, 184, 0.12)" }
+      },
       y: {
         ticks: {
+          color: "#9ca3af",
           callback: (val: string | number) =>
             `$ ${Math.round(Number(val) / 1000).toLocaleString("es-AR")}k`
-        }
+        },
+        grid: { color: "rgba(148, 163, 184, 0.12)" }
       }
     }
   };

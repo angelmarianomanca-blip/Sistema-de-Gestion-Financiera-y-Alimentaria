@@ -1,0 +1,352 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  Home,
+  Wallet,
+  CreditCard,
+  ReceiptText,
+  Package,
+  ShoppingCart,
+  CalendarDays,
+  BookOpen,
+  Users,
+  UserCircle,
+  Bell,
+  Menu,
+  X,
+  Sun,
+  Moon,
+  LogOut,
+  Smartphone
+} from "lucide-react";
+import type { AuthUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
+import { FamilyLogo, StatusBadge } from "./primitives";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  roles: Array<AuthUser["rol"]>;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Inicio", icon: Home, roles: ["admin", "cogestor", "integrante"] },
+  { href: "/finanzas", label: "Finanzas", icon: Wallet, roles: ["admin", "cogestor"] },
+  { href: "/tarjetas", label: "Tarjetas", icon: CreditCard, roles: ["admin", "cogestor"] },
+  { href: "/facturas", label: "Facturas", icon: ReceiptText, roles: ["admin", "cogestor"] },
+  { href: "/stock", label: "Alacena", icon: Package, roles: ["admin", "cogestor", "integrante"] },
+  { href: "/supermercado", label: "Modo Súper", icon: ShoppingCart, roles: ["admin", "cogestor", "integrante"] },
+  { href: "/calendario", label: "Calendario", icon: CalendarDays, roles: ["admin", "cogestor", "integrante"] },
+  { href: "/movimientos", label: "Movimientos", icon: BookOpen, roles: ["admin", "cogestor"] },
+  { href: "/usuarios", label: "Familia", icon: Users, roles: ["admin"] },
+  { href: "/perfil", label: "Mi Perfil / PWA", icon: UserCircle, roles: ["admin", "cogestor", "integrante"] }
+];
+
+const MOBILE_BOTTOM_ITEMS = [
+  { href: "/", label: "Inicio", icon: Home },
+  { href: "/stock", label: "Stock", icon: Package },
+  { href: "/supermercado", label: "Súper", icon: ShoppingCart },
+  { href: "/calendario", label: "Calendario", icon: CalendarDays }
+];
+
+function isNavActive(href: string, pathname: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function getRolLabel(rol: AuthUser["rol"]): { label: string; tone: "teal" | "warm" | "neutral" } {
+  if (rol === "admin") return { label: "Admin", tone: "teal" };
+  if (rol === "cogestor") return { label: "Co-gestor", tone: "warm" };
+  return { label: "Integrante", tone: "neutral" };
+}
+
+export function AppShell({
+  user,
+  nombreHogar,
+  periodoActual,
+  alertasCount,
+  faltantesCount,
+  children
+}: {
+  user: AuthUser;
+  nombreHogar: string;
+  periodoActual: string;
+  alertasCount: number;
+  faltantesCount: number;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [dark, setDark] = React.useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const saved = window.localStorage.getItem("sigfaf_theme");
+    const isDark = saved === "dark";
+    setDark(isDark);
+    document.documentElement.classList.toggle("dark", isDark);
+  }, []);
+
+  function toggleTheme() {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.classList.toggle("dark", next);
+    window.localStorage.setItem("sigfaf_theme", next ? "dark" : "light");
+  }
+
+  async function handleLogout() {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/login");
+    router.refresh();
+  }
+
+  const allowedNav = NAV_ITEMS.filter((i) => i.roles.includes(user.rol));
+  const rolMeta = getRolLabel(user.rol);
+  const initials = user.nombre
+    .split(" ")
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+  return (
+    <div className="min-h-screen flex bg-background text-foreground">
+      {/* SIDEBAR ESCRITORIO (>= 1024px) */}
+      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 border-r border-border bg-card z-30">
+        <div className="flex flex-col flex-1 overflow-y-auto p-4 space-y-5">
+          <Link href="/" className="flex items-center gap-3 px-1">
+            <FamilyLogo size={40} />
+            <div className="min-w-0">
+              <div className="font-extrabold text-sm leading-tight truncate">
+                {nombreHogar}
+              </div>
+              <div className="text-[11px] text-muted-foreground truncate">
+                Cuentas y Alacena · SIGFAF
+              </div>
+            </div>
+          </Link>
+
+          <nav className="space-y-1">
+            {allowedNav.map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.href, pathname);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors",
+                    active
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.href === "/stock" && faltantesCount > 0 ? (
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-money",
+                        active ? "bg-white/25 text-white" : "bg-warm text-white"
+                      )}
+                    >
+                      {faltantesCount}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="border-t border-border p-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-warm/15 text-warm font-extrabold text-xs">
+              {initials}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-bold">{user.nombre}</div>
+              <StatusBadge tone={rolMeta.tone} className="mt-0.5 text-[10px] px-2 py-0">
+                {rolMeta.label}
+              </StatusBadge>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleLogout}
+              title="Cerrar sesión"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </aside>
+
+      {/* CONTENIDO PRINCIPAL */}
+      <div className="flex flex-1 flex-col lg:pl-64 min-w-0">
+        {/* TOPBAR ADAPTATIVO */}
+        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-card/95 backdrop-blur px-4 lg:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link href="/" className="flex lg:hidden items-center gap-2">
+              <FamilyLogo size={32} />
+              <div className="min-w-0">
+                <div className="text-xs font-extrabold leading-none truncate">
+                  {nombreHogar}
+                </div>
+                <div className="text-[10px] text-muted-foreground mt-0.5 tabular-money">
+                  {periodoActual} · {user.nombre.split(" ")[0]}
+                </div>
+              </div>
+            </Link>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="font-bold text-foreground">{nombreHogar}</span>
+              <span>·</span>
+              <span className="rounded-full bg-secondary px-2.5 py-0.5 tabular-money font-semibold text-foreground">
+                Período {periodoActual}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button asChild variant="outline" size="sm" className="gap-1.5">
+              <Link href="/">
+                <Bell className="h-3.5 w-3.5 text-warm" />
+                <span className="hidden sm:inline">Avisos</span>
+                <span className="rounded-full bg-warm px-1.5 py-0.2 text-[11px] font-bold text-white tabular-money">
+                  {alertasCount}
+                </span>
+              </Link>
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={toggleTheme}
+              title="Alternar tema Claro Alto Contraste / Oscuro"
+              className="gap-1.5"
+            >
+              {dark ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{dark ? "Claro" : "Oscuro"}</span>
+            </Button>
+
+            <Button asChild variant="outline" size="sm" className="hidden md:inline-flex gap-1.5">
+              <Link href="/perfil">
+                <Smartphone className="h-3.5 w-3.5" />
+                <span>App Móvil</span>
+              </Link>
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleLogout}
+              className="lg:hidden h-8 w-8"
+              title="Cerrar sesión"
+            >
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </div>
+        </header>
+
+        {/* ÁREA DE PÁGINA (con espacio inferior en móvil para BottomNav) */}
+        <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 pb-24 lg:pb-10">
+          {children}
+        </main>
+      </div>
+
+      {/* CAJÓN DE MENÚ MÓVIL (< 1024px) */}
+      {mobileMenuOpen ? (
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/50 flex flex-col justify-end lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        >
+          <div
+            className="rounded-t-2xl border-t border-border bg-card p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <div>
+                <p className="text-sm font-extrabold">{nombreHogar}</p>
+                <p className="text-xs text-muted-foreground">
+                  {user.nombre} · {rolMeta.label}
+                </p>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <X className="h-5 w-5" />
+              </Button>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {allowedNav.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={cn(
+                      "flex items-center gap-2 rounded-xl border border-border px-3 py-3 text-xs font-bold",
+                      isNavActive(item.href, pathname)
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-background text-foreground"
+                    )}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* BOTTOM BAR MÓVIL FIJA (< 1024px) — 4 accesos + Menú (§4 / §8) */}
+      <nav className="no-print fixed bottom-0 inset-x-0 z-30 h-16 border-t border-border bg-card grid grid-cols-5 lg:hidden">
+        {MOBILE_BOTTOM_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active = isNavActive(item.href, pathname);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                "relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold",
+                active ? "text-primary" : "text-muted-foreground"
+              )}
+            >
+              <Icon className="h-5 w-5" />
+              <span>{item.label}</span>
+              {item.href === "/stock" && faltantesCount > 0 ? (
+                <span className="absolute top-1.5 right-3 min-w-[16px] h-4 rounded-full bg-warm px-1 text-[10px] font-bold text-white flex items-center justify-center tabular-money">
+                  {faltantesCount}
+                </span>
+              ) : null}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((v) => !v)}
+          className={cn(
+            "flex flex-col items-center justify-center gap-0.5 text-[11px] font-bold",
+            mobileMenuOpen ? "text-primary" : "text-muted-foreground"
+          )}
+        >
+          <Menu className="h-5 w-5" />
+          <span>Menú</span>
+        </button>
+      </nav>
+    </div>
+  );
+}

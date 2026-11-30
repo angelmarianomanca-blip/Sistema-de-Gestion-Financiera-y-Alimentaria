@@ -1,6 +1,12 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { cuotasTarjeta, gastosVarios, libroMovimientos, tarjetas } from "@/db/schema";
+import {
+  comprasSuper,
+  cuotasTarjeta,
+  gastosVarios,
+  libroMovimientos,
+  tarjetas
+} from "@/db/schema";
 import { ApiError, parseOrThrow } from "@/lib/errors";
 import {
   addMonthsToPeriodo,
@@ -241,6 +247,60 @@ export async function actualizarTarjeta(
     .where(eq(tarjetas.id, tarjetaId))
     .returning()
     .get();
+}
+
+/**
+ * Elimina definitivamente una tarjeta creada (exclusivo admin) si no tiene gastos,
+ * cuotas ni compras de supermercado asociadas. Si tiene historial, devuelve 409 TARJETA_EN_USO
+ * recomendando desactivarla para preservar la integridad contable.
+ */
+export async function eliminarTarjeta(
+  usuarioAutenticado: AuthUser,
+  tarjetaId: number
+): Promise<{ eliminada: true; id: number }> {
+  requireRole(usuarioAutenticado, ["admin"]);
+
+  const actual = await db
+    .select()
+    .from(tarjetas)
+    .where(eq(tarjetas.id, tarjetaId))
+    .get();
+
+  if (!actual) {
+    throw new ApiError(404, "NO_ENCONTRADO", "Tarjeta no encontrada.");
+  }
+
+  const [cuotasCnt, variosCnt, superCnt] = await Promise.all([
+    db
+      .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
+      .from(cuotasTarjeta)
+      .where(eq(cuotasTarjeta.tarjetaId, tarjetaId))
+      .get(),
+    db
+      .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
+      .from(gastosVarios)
+      .where(eq(gastosVarios.tarjetaId, tarjetaId))
+      .get(),
+    db
+      .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
+      .from(comprasSuper)
+      .where(eq(comprasSuper.tarjetaId, tarjetaId))
+      .get()
+  ]);
+
+  const totalAsociados =
+    (cuotasCnt?.cnt ?? 0) + (variosCnt?.cnt ?? 0) + (superCnt?.cnt ?? 0);
+
+  if (totalAsociados > 0) {
+    throw new ApiError(
+      409,
+      "TARJETA_EN_USO",
+      "No podés eliminar esta tarjeta porque ya tiene gastos o cuotas registradas. Podés desactivarla para conservar el historial."
+    );
+  }
+
+  await db.delete(tarjetas).where(eq(tarjetas.id, tarjetaId));
+  return { eliminada: true, id: tarjetaId };
 }
 
 /**

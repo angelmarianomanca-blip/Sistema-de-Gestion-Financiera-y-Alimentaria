@@ -11,11 +11,14 @@ import {
   Power,
   AlertCircle,
   CheckCircle2,
-  CalendarClock
+  CalendarClock,
+  Edit3,
+  Trash2
 } from "lucide-react";
 import {
   actualizarTarjetaAction,
-  crearTarjetaAction
+  crearTarjetaAction,
+  eliminarTarjetaAction
 } from "@/actions/sigfaf.actions";
 import { formatARS } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -30,6 +33,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import {
+  ConfirmDialog,
   EmptyState,
   Grid,
   PageHeader,
@@ -65,6 +69,8 @@ export function TarjetasClient({
 }) {
   const router = useRouter();
   const [openNew, setOpenNew] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<TarjetaRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<TarjetaRow | null>(null);
   const [openGasto, setOpenGasto] = React.useState(false);
   const [gastoTarjetaId, setGastoTarjetaId] = React.useState<number | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
@@ -81,19 +87,43 @@ export function TarjetasClient({
   const [diaCierre, setDiaCierre] = React.useState(28);
   const [diaVencimiento, setDiaVencimiento] = React.useState(8);
 
-  async function handleCreate(e: React.FormEvent) {
+  function abrirCrear() {
+    setEditTarget(null);
+    setNombre("");
+    setMarca("Visa");
+    setUltimos4("");
+    setDiaCierre(28);
+    setDiaVencimiento(8);
+    setOpenNew(true);
+  }
+
+  function abrirEditar(t: TarjetaRow) {
+    setEditTarget(t);
+    setNombre(t.nombre);
+    setMarca(t.marca);
+    setUltimos4(t.ultimos4 ?? "");
+    setDiaCierre(t.diaCierre);
+    setDiaVencimiento(t.diaVencimiento);
+    setOpenNew(true);
+  }
+
+  async function handleSaveTarjeta(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
 
     const trimmed4 = ultimos4.trim();
-    const res = await crearTarjetaAction({
+    const payload = {
       nombre,
       marca,
       ultimos4: trimmed4 ? trimmed4 : null,
       diaCierre: Number(diaCierre),
       diaVencimiento: Number(diaVencimiento)
-    });
+    };
+
+    const res = editTarget
+      ? await actualizarTarjetaAction(editTarget.id, payload)
+      : await crearTarjetaAction(payload);
 
     setBusy(false);
     if (!res.ok) {
@@ -106,7 +136,30 @@ export function TarjetasClient({
     setDiaCierre(28);
     setDiaVencimiento(8);
     setOpenNew(false);
-    setFeedback({ type: "ok", text: "Tarjeta familiar agregada correctamente." });
+    setEditTarget(null);
+    setFeedback({
+      type: "ok",
+      text: editTarget
+        ? "Tarjeta actualizada correctamente."
+        : "Tarjeta familiar agregada correctamente."
+    });
+    router.refresh();
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+    setBusy(true);
+    setFeedback(null);
+    const res = await eliminarTarjetaAction(deleteTarget.id);
+    setBusy(false);
+    if (!res.ok) {
+      setDeleteTarget(null);
+      setFeedback({ type: "err", text: res.error.message });
+      return;
+    }
+    const deletedName = deleteTarget.nombre;
+    setDeleteTarget(null);
+    setFeedback({ type: "ok", text: `Tarjeta "${deletedName}" eliminada definitivamente.` });
     router.refresh();
   }
 
@@ -150,7 +203,7 @@ export function TarjetasClient({
               </Button>
             ) : null}
             {esAdmin ? (
-              <Button onClick={() => setOpenNew(true)}>
+              <Button onClick={abrirCrear}>
                 <Plus className="h-4 w-4" /> Nueva Tarjeta
               </Button>
             ) : null}
@@ -204,7 +257,7 @@ export function TarjetasClient({
           description="El administrador puede registrar las tarjetas familiares para prorratear cuotas automáticamente."
           action={
             esAdmin ? (
-              <Button onClick={() => setOpenNew(true)}>
+              <Button onClick={abrirCrear}>
                 <Plus className="h-4 w-4" /> Cargar primera tarjeta
               </Button>
             ) : undefined
@@ -277,15 +330,36 @@ export function TarjetasClient({
                     ) : null}
                   </div>
                   {esAdmin ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void toggleActiva(t)}
-                    >
-                      <Power className="h-3.5 w-3.5" />
-                      {t.activa ? "Desactivar" : "Reactivar"}
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => abrirEditar(t)}
+                        title="Editar tarjeta"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" /> Editar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => void toggleActiva(t)}
+                      >
+                        <Power className="h-3.5 w-3.5" />
+                        {t.activa ? "Desactivar" : "Reactivar"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        disabled={busy}
+                        onClick={() => setDeleteTarget(t)}
+                        title="Eliminar tarjeta"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   ) : null}
                 </div>
               </CardContent>
@@ -294,16 +368,24 @@ export function TarjetasClient({
         </Grid>
       )}
 
-      {/* MODAL NUEVA TARJETA */}
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
+      {/* MODAL NUEVA / EDITAR TARJETA */}
+      <Dialog
+        open={openNew}
+        onOpenChange={(o) => {
+          setOpenNew(o);
+          if (!o) setEditTarget(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Nueva Tarjeta Familiar</DialogTitle>
+            <DialogTitle>
+              {editTarget ? `Editar Tarjeta · ${editTarget.nombre}` : "Nueva Tarjeta Familiar"}
+            </DialogTitle>
             <DialogDescription>
               Nunca ingreses los 16 dígitos ni el código de seguridad; solo un alias y los últimos 4 dígitos opcionales.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form onSubmit={handleSaveTarjeta} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="tc-nombre">Alias / Banco</Label>
               <Input
@@ -378,12 +460,28 @@ export function TarjetasClient({
                 Cancelar
               </Button>
               <Button type="submit" disabled={busy}>
-                {busy ? "Guardando..." : "Crear Tarjeta"}
+                {busy
+                  ? "Guardando..."
+                  : editTarget
+                    ? "Guardar Cambios"
+                    : "Crear Tarjeta"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* DIÁLOGO CONFIRMAR ELIMINACIÓN DE TARJETA */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`¿Eliminar "${deleteTarget?.nombre ?? ""}"?`}
+        description="Esta acción elimina definitivamente la tarjeta si no tiene gastos ni cuotas registradas. Si ya tiene historial, el sistema te indicará que la desactives para no perder registros."
+        confirmLabel="Sí, eliminar tarjeta"
+        destructive
+        loading={busy}
+        onConfirm={handleDeleteConfirm}
+      />
 
       {/* MODAL REGISTRAR GASTO EXTERNO CON TARJETA (CON O SIN INTERÉS) */}
       <GastoTarjetaModal

@@ -14,6 +14,7 @@ import {
   anularGastoTarjeta,
   crearTarjeta,
   actualizarTarjeta,
+  eliminarTarjeta,
   registrarGastoTarjeta
 } from "@/services/tarjetas.service";
 import { crearProducto, actualizarProducto } from "@/services/productos.service";
@@ -141,6 +142,16 @@ export async function actualizarTarjetaAction(id: number, payload: unknown) {
     revalidatePath("/tarjetas");
     revalidatePath(`/tarjetas/${id}`);
     revalidatePath("/calendario");
+    return res;
+  });
+}
+
+export async function eliminarTarjetaAction(id: number) {
+  return runAuthAction(async (user) => {
+    const res = await eliminarTarjeta(user, id);
+    revalidatePath("/tarjetas");
+    revalidatePath("/calendario");
+    revalidatePath("/supermercado");
     return res;
   });
 }

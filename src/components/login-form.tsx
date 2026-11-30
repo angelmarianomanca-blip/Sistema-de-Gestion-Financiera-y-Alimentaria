@@ -2,43 +2,19 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { LogIn, KeyRound, Mail, AlertCircle, Sparkles } from "lucide-react";
+import { LogIn, KeyRound, Mail, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { FamilyLogo, StatusBadge } from "@/components/primitives";
-
-const DEMO_USERS = [
-  {
-    label: "Carlos Manca",
-    rol: "Admin",
-    email: "admin@familia.test",
-    tone: "teal" as const,
-    desc: "Acceso total: facturas, cierre mercadería y usuarios"
-  },
-  {
-    label: "Laura Manca",
-    rol: "Co-gestor",
-    email: "cogestor@familia.test",
-    tone: "warm" as const,
-    desc: "Finanzas, tarjetas, alacena y Modo Súper"
-  },
-  {
-    label: "Lucas Manca",
-    rol: "Integrante",
-    email: "integrante@familia.test",
-    tone: "neutral" as const,
-    desc: "Alacena, consumos diarios y calendario familiar"
-  }
-];
+import { FamilyLogo } from "@/components/primitives";
 
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next") || "/";
 
-  const [email, setEmail] = React.useState("admin@familia.test");
-  const [password, setPassword] = React.useState("Familia2026!");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -66,12 +42,6 @@ export function LoginForm() {
     }
   }
 
-  function fillDemo(demoEmail: string) {
-    setEmail(demoEmail);
-    setPassword("Familia2026!");
-    setError(null);
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-background">
       <div className="w-full max-w-md space-y-5">
@@ -90,7 +60,7 @@ export function LoginForm() {
         </div>
 
         <Card className="shadow-md">
-          <CardContent className="pt-6 space-y-5">
+          <CardContent className="pt-6">
             <form onSubmit={submitLogin} className="space-y-4">
               <div className="space-y-1.5">
                 <Label htmlFor="login-email">Correo electrónico</Label>
@@ -103,7 +73,7 @@ export function LoginForm() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="nombre@familia.test"
+                    placeholder="tu@correo.com"
                     className="pl-9"
                   />
                 </div>
@@ -146,35 +116,6 @@ export function LoginForm() {
                 {loading ? "Ingresando..." : "Entrar a casa"}
               </Button>
             </form>
-
-            <div className="border-t border-border pt-4 space-y-2.5">
-              <div className="flex items-center gap-1.5 text-xs font-bold text-muted-foreground">
-                <Sparkles className="h-3.5 w-3.5 text-warm" />
-                <span>Accesos rápidos de prueba (clave: Familia2026!)</span>
-              </div>
-              <div className="space-y-2">
-                {DEMO_USERS.map((u) => (
-                  <button
-                    key={u.email}
-                    type="button"
-                    onClick={() => fillDemo(u.email)}
-                    className="w-full rounded-xl border border-border bg-secondary/40 hover:bg-secondary px-3 py-2 text-left transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-foreground">
-                        {u.label}
-                      </span>
-                      <StatusBadge tone={u.tone} className="text-[10px] px-2 py-0">
-                        {u.rol}
-                      </StatusBadge>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground mt-0.5">
-                      {u.email} — {u.desc}
-                    </p>
-                  </button>
-                ))}
-              </div>
-            </div>
           </CardContent>
         </Card>
 

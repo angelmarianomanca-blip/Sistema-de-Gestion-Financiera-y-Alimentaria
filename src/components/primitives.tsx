@@ -30,7 +30,7 @@ export function Stack({
   className?: string;
 }) {
   const map = { sm: "space-y-2.5", md: "space-y-4", lg: "space-y-6" };
-  return <div className={cn(map[gap], className)}>{children}</div>;
+  return <div className={cn("min-w-0 max-w-full", map[gap], className)}>{children}</div>;
 }
 
 export function Inline({

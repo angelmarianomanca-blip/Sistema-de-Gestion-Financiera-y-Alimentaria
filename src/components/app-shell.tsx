@@ -154,7 +154,7 @@ export function AppShell({
     .toUpperCase();
 
   return (
-    <div className="relative min-h-screen flex bg-background text-foreground overflow-x-clip">
+    <div className="relative min-h-screen w-full max-w-[100vw] flex bg-background text-foreground overflow-x-hidden">
       {/* FONDO ATMOSFÉRICO GLOBAL (Haces diagonales + anillo luminoso acorde a la temática activa) */}
       <div
         aria-hidden="true"
@@ -380,7 +380,7 @@ export function AppShell({
         </header>
 
         {/* ÁREA DE PÁGINA (con espacio inferior en móvil para BottomNav) */}
-        <main className="flex-1 w-full max-w-6xl mx-auto p-4 sm:p-6 pb-24 lg:pb-10">
+        <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto p-3.5 sm:p-6 pb-24 lg:pb-10 overflow-x-hidden">
           {children}
         </main>
       </div>

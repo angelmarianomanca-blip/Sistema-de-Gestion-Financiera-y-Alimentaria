@@ -20,6 +20,10 @@ import {
   Stack,
   StatusBadge
 } from "@/components/primitives";
+import {
+  AgregarGastoEnTarjetaButton,
+  EliminarGastoTarjetaButton
+} from "@/components/tarjeta-detalle-actions";
 
 export const metadata = {
   title: "Detalle de Tarjeta"
@@ -83,6 +87,19 @@ export default async function TarjetaDetallePage({
           <StatusBadge tone="teal" className="text-sm tabular-money">
             Total {detalle.periodo}: {formatARS(detalle.totalResumen)}
           </StatusBadge>
+        }
+        actions={
+          detalle.tarjeta.activa ? (
+            <AgregarGastoEnTarjetaButton
+              tarjeta={{
+                id: detalle.tarjeta.id,
+                nombre: detalle.tarjeta.nombre,
+                marca: detalle.tarjeta.marca,
+                ultimos4: detalle.tarjeta.ultimos4,
+                diaCierre: detalle.tarjeta.diaCierre
+              }}
+            />
+          ) : null
         }
       />
 
@@ -162,6 +179,7 @@ export default async function TarjetaDetallePage({
                   <th className="px-4 py-3 text-left font-bold">Origen</th>
                   <th className="px-4 py-3 text-center font-bold">Cuota</th>
                   <th className="px-4 py-3 text-right font-bold">Importe cuota</th>
+                  <th className="px-4 py-3 text-right font-bold">Acción</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -172,8 +190,8 @@ export default async function TarjetaDetallePage({
                     </td>
                     <td className="px-4 py-3 font-semibold">{c.descripcion}</td>
                     <td className="px-4 py-3">
-                      <StatusBadge tone={c.compraSuperId ? "warm" : "neutral"}>
-                        {c.compraSuperId ? "Supermercado" : "Gasto vario"}
+                      <StatusBadge tone={c.compraSuperId ? "warm" : "teal"}>
+                        {c.compraSuperId ? "Supermercado" : "Externo Tarjeta"}
                       </StatusBadge>
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -183,6 +201,17 @@ export default async function TarjetaDetallePage({
                     </td>
                     <td className="px-4 py-3 text-right font-bold tabular-money">
                       {formatARS(c.importeCuota)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      {!c.compraSuperId ? (
+                        <EliminarGastoTarjetaButton
+                          gastoVarioId={c.gastoVarioId}
+                          tarjetaId={detalle.tarjeta.id}
+                          descripcion={c.descripcion}
+                        />
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">Súper</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -195,6 +224,7 @@ export default async function TarjetaDetallePage({
                   <td className="px-4 py-3 text-right font-extrabold tabular-money text-primary">
                     {formatARS(detalle.totalResumen)}
                   </td>
+                  <td />
                 </tr>
               </tfoot>
             </table>

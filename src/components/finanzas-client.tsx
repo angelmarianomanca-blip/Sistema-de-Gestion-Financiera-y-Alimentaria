@@ -151,14 +151,11 @@ export function FinanzasClient({
   const [fijoImporte, setFijoImporte] = React.useState(0);
   const [fijoDia, setFijoDia] = React.useState(10);
 
-  // Form Gasto Vario
+  // Form Gasto Vario (independiente de Tarjetas: solo Contado)
   const [varioDesc, setVarioDesc] = React.useState("");
   const [varioFecha, setVarioFecha] = React.useState(defaultFechaEnPeriodo);
   const [varioImporte, setVarioImporte] = React.useState(0);
-  const [varioModalidad, setVarioModalidad] = React.useState<"contado" | "credito">("contado");
   const [varioMedio, setVarioMedio] = React.useState<"debito" | "efectivo" | "transferencia" | "billetera_virtual">("debito");
-  const [varioTarjetaId, setVarioTarjetaId] = React.useState<number>(data.tarjetasActivas[0]?.id ?? 0);
-  const [varioCuotas, setVarioCuotas] = React.useState(1);
 
   // Form Ahorro
   const [ahorroTipo, setAhorroTipo] = React.useState<"aporte_manual" | "retiro">("aporte_manual");
@@ -166,14 +163,10 @@ export function FinanzasClient({
   const [ahorroFecha, setAhorroFecha] = React.useState(defaultFechaEnPeriodo);
   const [ahorroImporte, setAhorroImporte] = React.useState(0);
 
-  const tarjetaSeleccionada = data.tarjetasActivas.find((t) => t.id === varioTarjetaId);
-  const diaCompraPreview = Number(varioFecha.split("-")[2] || "1");
-  const periodoCompraPreview = varioFecha.slice(0, 7);
-  const diaCierrePreview = tarjetaSeleccionada?.diaCierre ?? 28;
-  const pasaAlProximoMes = diaCompraPreview > diaCierrePreview;
-  const primerPeriodoCuota = pasaAlProximoMes
-    ? addMonthsToPeriodo(periodoCompraPreview, 1)
-    : periodoCompraPreview;
+  const gastosVariosContado = React.useMemo(
+    () => data.gastosVarios.filter((v) => v.modalidadPago === "contado"),
+    [data.gastosVarios]
+  );
 
   async function handleSubmitIngreso(e: React.FormEvent) {
     e.preventDefault();
@@ -226,28 +219,15 @@ export function FinanzasClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
-    const payload =
-      varioModalidad === "contado"
-        ? {
-            entidad: "gasto_vario",
-            fecha: `${varioFecha}T12:00:00-03:00`,
-            descripcion: varioDesc,
-            importe: varioImporte,
-            modalidadPago: "contado",
-            medioContado: varioMedio,
-            cantidadCuotas: 1
-          }
-        : {
-            entidad: "gasto_vario",
-            fecha: `${varioFecha}T12:00:00-03:00`,
-            descripcion: varioDesc,
-            importe: varioImporte,
-            modalidadPago: "credito",
-            tarjetaId: varioTarjetaId,
-            cantidadCuotas: Number(varioCuotas)
-          };
-
-    const res = await crearFinanzaAction(payload);
+    const res = await crearFinanzaAction({
+      entidad: "gasto_vario",
+      fecha: `${varioFecha}T12:00:00-03:00`,
+      descripcion: varioDesc,
+      importe: varioImporte,
+      modalidadPago: "contado",
+      medioContado: varioMedio,
+      cantidadCuotas: 1
+    });
     setBusy(false);
     if (!res.ok) {
       setFeedback({ type: "err", text: res.error.message });
@@ -255,14 +235,10 @@ export function FinanzasClient({
     }
     setVarioDesc("");
     setVarioImporte(0);
-    setVarioCuotas(1);
     setModal(null);
     setFeedback({
       type: "ok",
-      text:
-        varioModalidad === "credito"
-          ? `Gasto en ${varioCuotas} cuota(s) imputado a partir del resumen ${primerPeriodoCuota}.`
-          : "Gasto vario al contado registrado correctamente."
+      text: "Gasto vario al contado registrado correctamente."
     });
     router.refresh();
   }
@@ -396,9 +372,9 @@ export function FinanzasClient({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardDescription>Varios Contado / Crédito</CardDescription>
+            <CardDescription>Gastos Varios (Contado)</CardDescription>
             <CardTitle className="text-xl tabular-money text-warm">
-              {formatARS(data.totales.totalVariosContado + data.totales.totalVariosCredito)}
+              {formatARS(data.totales.totalVariosContado)}
             </CardTitle>
           </CardHeader>
         </Card>
@@ -418,7 +394,7 @@ export function FinanzasClient({
           [
             { key: "ingresos", label: "Ingresos", icon: Wallet, count: data.ingresos.length },
             { key: "fijos", label: "Gastos Fijos", icon: Receipt, count: data.gastosFijos.length },
-            { key: "varios", label: "Gastos Varios", icon: CreditCard, count: data.gastosVarios.length },
+            { key: "varios", label: "Gastos Varios", icon: CreditCard, count: gastosVariosContado.length },
             { key: "ahorros", label: "Fondo de Ahorros", icon: PiggyBank, count: data.ahorrosMovimientos.length }
           ] as const
         ).map((t) => {
@@ -577,62 +553,62 @@ export function FinanzasClient({
         )
       ) : null}
 
-      {/* TAB 3: GASTOS VARIOS */}
+      {/* TAB 3: GASTOS VARIOS (SOLO CONTADO — TARJETAS INDEPENDIENTE EN /tarjetas) */}
       {tab === "varios" ? (
-        data.gastosVarios.length === 0 ? (
-          <EmptyState
-            icon={<CreditCard className="h-5 w-5" />}
-            title="Sin gastos varios en este período"
-            description="Registrá compras al contado (débito, efectivo, transferencia, QR) o en cuotas con tarjeta de crédito aplicando corte día 28."
-            action={
-              <Button onClick={() => setModal("varios")}>
-                <Plus className="h-4 w-4" /> Registrar gasto vario
-              </Button>
-            }
-          />
-        ) : (
-          <Card>
-            <CardContent className="p-0 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-border bg-secondary/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-bold">Fecha</th>
-                    <th className="px-4 py-3 text-left font-bold">Descripción</th>
-                    <th className="px-4 py-3 text-left font-bold">Modalidad</th>
-                    <th className="px-4 py-3 text-right font-bold">Importe</th>
-                    <th className="px-4 py-3 text-right font-bold">Acción</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {data.gastosVarios.map((v) => (
-                    <tr key={v.id} className="hover:bg-secondary/30">
-                      <td className="px-4 py-3 text-xs tabular-money text-muted-foreground">
-                        {formatDateAR(v.fecha)}
-                      </td>
-                      <td className="px-4 py-3 font-semibold">
-                        {v.descripcion}
-                        {v.compraSuperId ? (
-                          <StatusBadge tone="warm" className="ml-2 text-[10px]">
-                            Súper
-                          </StatusBadge>
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-3">
-                        {v.modalidadPago === "credito" ? (
-                          <StatusBadge tone="teal">
-                            {v.tarjetaNombre ?? "Tarjeta"} · {v.cantidadCuotas} cuota(s)
-                          </StatusBadge>
-                        ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary/5 px-4 py-3 text-xs">
+            <div className="flex items-center gap-2">
+              <Info className="h-4 w-4 text-primary shrink-0" />
+              <span>
+                Aquí se registran los <strong>gastos varios al contado</strong>. Las compras con tarjeta de crédito en cuotas (con o sin interés) se gestionan de forma independiente en{" "}
+                <strong>Tarjetas</strong>.
+              </span>
+            </div>
+            <Button asChild size="sm" variant="outline" className="h-7 text-xs">
+              <Link href="/tarjetas">Ir a Tarjetas</Link>
+            </Button>
+          </div>
+
+          {gastosVariosContado.length === 0 ? (
+            <EmptyState
+              icon={<CreditCard className="h-5 w-5" />}
+              title="Sin gastos varios al contado en este período"
+              description="Registrá compras al contado (débito, efectivo, transferencia o billetera virtual / QR)."
+              action={
+                <Button onClick={() => setModal("varios")}>
+                  <Plus className="h-4 w-4" /> Registrar gasto vario
+                </Button>
+              }
+            />
+          ) : (
+            <Card>
+              <CardContent className="p-0 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="border-b border-border bg-secondary/50 text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-bold">Fecha</th>
+                      <th className="px-4 py-3 text-left font-bold">Descripción</th>
+                      <th className="px-4 py-3 text-left font-bold">Medio de pago</th>
+                      <th className="px-4 py-3 text-right font-bold">Importe</th>
+                      <th className="px-4 py-3 text-right font-bold">Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {gastosVariosContado.map((v) => (
+                      <tr key={v.id} className="hover:bg-secondary/30">
+                        <td className="px-4 py-3 text-xs tabular-money text-muted-foreground">
+                          {formatDateAR(v.fecha)}
+                        </td>
+                        <td className="px-4 py-3 font-semibold">{v.descripcion}</td>
+                        <td className="px-4 py-3">
                           <StatusBadge tone="neutral">
                             Contado ({v.medioContado})
                           </StatusBadge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-right font-bold tabular-money text-warm">
-                        {formatARS(v.importe)}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {!v.compraSuperId ? (
+                        </td>
+                        <td className="px-4 py-3 text-right font-bold tabular-money text-warm">
+                          {formatARS(v.importe)}
+                        </td>
+                        <td className="px-4 py-3 text-right">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -648,19 +624,15 @@ export function FinanzasClient({
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
-                        ) : (
-                          <span className="text-[11px] text-muted-foreground">
-                            Desde Súper
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </CardContent>
-          </Card>
-        )
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       ) : null}
 
       {/* TAB 4: FONDO DE AHORROS */}
@@ -841,9 +813,9 @@ export function FinanzasClient({
       <Dialog open={modal === "varios"} onOpenChange={(o) => !o && setModal(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Registrar Gasto Vario</DialogTitle>
+            <DialogTitle>Registrar Gasto Vario (Contado)</DialogTitle>
             <DialogDescription>
-              Elegí Contado o Tarjeta de Crédito. En crédito se aplica automáticamente el corte del día {diaCierrePreview}.
+              Para compras con tarjeta de crédito en cuotas, cargalas desde la sección Tarjetas.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSubmitVario} className="space-y-4">
@@ -854,7 +826,7 @@ export function FinanzasClient({
                 required
                 value={varioDesc}
                 onChange={(e) => setVarioDesc(e.target.value)}
-                placeholder="Ej: Farmacia / Zapatillas escolares"
+                placeholder="Ej: Farmacia / Ferretería / Peluquería"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -878,111 +850,30 @@ export function FinanzasClient({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setVarioModalidad("contado")}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
-                  varioModalidad === "contado"
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
+            <div className="space-y-1.5">
+              <Label htmlFor="vario-medio">Medio de pago al contado</Label>
+              <select
+                id="vario-medio"
+                value={varioMedio}
+                onChange={(e) =>
+                  setVarioMedio(
+                    e.target.value as "debito" | "efectivo" | "transferencia" | "billetera_virtual"
+                  )
+                }
+                className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
               >
-                Contado
-              </button>
-              <button
-                type="button"
-                onClick={() => setVarioModalidad("credito")}
-                className={`rounded-xl border px-3 py-2.5 text-xs font-bold ${
-                  varioModalidad === "credito"
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-card text-muted-foreground"
-                }`}
-              >
-                Tarjeta de Crédito
-              </button>
+                <option value="debito">Tarjeta de Débito</option>
+                <option value="efectivo">Efectivo</option>
+                <option value="transferencia">Transferencia</option>
+                <option value="billetera_virtual">Billetera Virtual / QR</option>
+              </select>
             </div>
-
-            {varioModalidad === "contado" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="vario-medio">Medio de pago</Label>
-                <select
-                  id="vario-medio"
-                  value={varioMedio}
-                  onChange={(e) =>
-                    setVarioMedio(
-                      e.target.value as "debito" | "efectivo" | "transferencia" | "billetera_virtual"
-                    )
-                  }
-                  className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                >
-                  <option value="debito">Tarjeta de Débito</option>
-                  <option value="efectivo">Efectivo</option>
-                  <option value="transferencia">Transferencia</option>
-                  <option value="billetera_virtual">Billetera Virtual / QR</option>
-                </select>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="vario-tarjeta">Tarjeta</Label>
-                    <select
-                      id="vario-tarjeta"
-                      value={varioTarjetaId}
-                      onChange={(e) => setVarioTarjetaId(Number(e.target.value))}
-                      className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                    >
-                      {data.tarjetasActivas.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.nombre} {t.ultimos4 ? `(*${t.ultimos4})` : ""}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="vario-cuotas">Cuotas</Label>
-                    <select
-                      id="vario-cuotas"
-                      value={varioCuotas}
-                      onChange={(e) => setVarioCuotas(Number(e.target.value))}
-                      className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
-                    >
-                      {[1, 2, 3, 6, 9, 12, 18].map((n) => (
-                        <option key={n} value={n}>
-                          {n} {n === 1 ? "pago" : "cuotas"}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
-                  <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
-                  <span>
-                    Compra día <strong>{diaCompraPreview}</strong> (cierre día{" "}
-                    <strong>{diaCierrePreview}</strong>): la{" "}
-                    <strong>Cuota 1/{varioCuotas}</strong> impactará en el resumen de{" "}
-                    <strong className="font-mono">{primerPeriodoCuota}</strong>
-                    {pasaAlProximoMes
-                      ? " (pasa automáticamente al próximo mes por superar el corte)."
-                      : " (entra en el período actual)."}
-                  </span>
-                </div>
-              </div>
-            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setModal(null)}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                disabled={
-                  busy ||
-                  varioImporte <= 0 ||
-                  (varioModalidad === "credito" && !varioTarjetaId)
-                }
-              >
+              <Button type="submit" disabled={busy || varioImporte <= 0}>
                 {busy ? "Guardando..." : "Registrar Gasto"}
               </Button>
             </DialogFooter>

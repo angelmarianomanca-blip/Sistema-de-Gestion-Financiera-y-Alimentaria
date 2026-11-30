@@ -1,15 +1,17 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { cuotasTarjeta, gastosVarios, tarjetas } from "@/db/schema";
+import { cuotasTarjeta, gastosVarios, libroMovimientos, tarjetas } from "@/db/schema";
 import { ApiError, parseOrThrow } from "@/lib/errors";
 import {
   addMonthsToPeriodo,
+  formatARS,
   getArgentinaDateParts,
   getPeriodoActualAR
 } from "@/lib/format";
 import { requireRole, type AuthUser } from "@/lib/session";
 import {
   actualizarTarjetaSchema,
+  crearGastoTarjetaSchema,
   crearTarjetaSchema
 } from "@/schemas/finanzas.schema";
 
@@ -239,4 +241,181 @@ export async function actualizarTarjeta(
     .where(eq(tarjetas.id, tarjetaId))
     .returning()
     .get();
+}
+
+/**
+ * Registra un gasto externo al supermercado directamente desde el módulo Tarjetas,
+ * soportando cuotas con o sin interés y aplicando la regla de corte día 28.
+ */
+export async function registrarGastoTarjeta(
+  usuarioAutenticado: AuthUser,
+  inputSinValidar: unknown
+) {
+  requireRole(usuarioAutenticado, ["admin", "cogestor"]);
+  const input = parseOrThrow(crearGastoTarjetaSchema, inputSinValidar);
+
+  return db.transaction(async (tx) => {
+    const tarjeta = await tx
+      .select()
+      .from(tarjetas)
+      .where(eq(tarjetas.id, input.tarjetaId))
+      .get();
+
+    if (!tarjeta) {
+      throw new ApiError(404, "NO_ENCONTRADO", "La tarjeta seleccionada no existe.");
+    }
+    if (!tarjeta.activa) {
+      throw new ApiError(
+        422,
+        "TARJETA_INACTIVA",
+        "No podés registrar compras en una tarjeta desactivada."
+      );
+    }
+
+    const { periodo } = getArgentinaDateParts(input.fecha);
+
+    const importeTotal = input.conInteres
+      ? (input.importeTotalFinanciado ??
+        Math.round(input.precioContado * (1 + input.porcentajeInteres / 100)))
+      : input.precioContado;
+
+    const recargoCentavos = Math.max(0, importeTotal - input.precioContado);
+    const pctReal =
+      input.precioContado > 0 && recargoCentavos > 0
+        ? Math.round((recargoCentavos / input.precioContado) * 1000) / 10
+        : 0;
+
+    const etiquetaInteres = input.conInteres
+      ? recargoCentavos > 0
+        ? `Con interés +${pctReal}% (contado ${formatARS(input.precioContado)})`
+        : "Con interés"
+      : "Sin interés";
+
+    const descripcionFinal = `${input.descripcion} · ${etiquetaInteres}`;
+
+    const gasto = await tx
+      .insert(gastosVarios)
+      .values({
+        periodo,
+        fecha: input.fecha,
+        descripcion: descripcionFinal,
+        importe: importeTotal,
+        modalidadPago: "credito",
+        medioContado: null,
+        tarjetaId: tarjeta.id,
+        cantidadCuotas: input.cantidadCuotas,
+        compraSuperId: null,
+        usuarioId: usuarioAutenticado.id,
+        activo: true
+      })
+      .returning()
+      .get();
+
+    const plan = calcularPeriodosCuotas(
+      input.fecha,
+      tarjeta.diaCierre,
+      input.cantidadCuotas,
+      importeTotal
+    );
+
+    const cuotasGeneradas = [];
+    for (const c of plan) {
+      const cuota = await tx
+        .insert(cuotasTarjeta)
+        .values({
+          tarjetaId: tarjeta.id,
+          gastoVarioId: gasto.id,
+          numeroCuota: c.numeroCuota,
+          totalCuotas: c.totalCuotas,
+          periodoResumen: c.periodoResumen,
+          importeCuota: c.importeCuota,
+          descripcion: descripcionFinal,
+          activa: true
+        })
+        .returning()
+        .get();
+      cuotasGeneradas.push(cuota);
+    }
+
+    await tx.insert(libroMovimientos).values({
+      fecha: input.fecha,
+      periodo,
+      modulo: "Tarjetas",
+      tipo: input.conInteres ? "gasto_tarjeta_con_interes" : "gasto_tarjeta_sin_interes",
+      descripcion: `${descripcionFinal} — ${tarjeta.nombre} (${input.cantidadCuotas} cuota/s)`,
+      importe: -importeTotal,
+      referenciaTipo: "gastos_varios",
+      referenciaId: gasto.id,
+      usuarioId: usuarioAutenticado.id
+    });
+
+    return {
+      gasto,
+      cuotasGeneradas,
+      resumenCalculo: {
+        precioContado: input.precioContado,
+        recargoInteres: recargoCentavos,
+        importeTotal,
+        primerPeriodoResumen: plan[0]?.periodoResumen ?? periodo
+      }
+    };
+  });
+}
+
+/**
+ * Da de baja lógica un gasto externo cargado en Tarjetas y desactiva todas sus cuotas.
+ */
+export async function anularGastoTarjeta(
+  usuarioAutenticado: AuthUser,
+  gastoVarioId: number
+) {
+  requireRole(usuarioAutenticado, ["admin", "cogestor"]);
+
+  return db.transaction(async (tx) => {
+    const actual = await tx
+      .select()
+      .from(gastosVarios)
+      .where(eq(gastosVarios.id, gastoVarioId))
+      .get();
+
+    if (!actual) {
+      throw new ApiError(404, "NO_ENCONTRADO", "Gasto de tarjeta no encontrado.");
+    }
+    if (actual.compraSuperId) {
+      throw new ApiError(
+        422,
+        "VALIDACION",
+        "Este gasto proviene del Modo Supermercado; anulalo desde el Historial de Supermercado."
+      );
+    }
+    if (!actual.activo) {
+      return actual;
+    }
+
+    const updated = await tx
+      .update(gastosVarios)
+      .set({ activo: false })
+      .where(eq(gastosVarios.id, gastoVarioId))
+      .returning()
+      .get();
+
+    await tx
+      .update(cuotasTarjeta)
+      .set({ activa: false })
+      .where(eq(cuotasTarjeta.gastoVarioId, gastoVarioId));
+
+    await tx.insert(libroMovimientos).values({
+      fecha: new Date().toISOString(),
+      periodo: actual.periodo,
+      modulo: "Tarjetas",
+      tipo: "baja_gasto_tarjeta",
+      descripcion: `Baja lógica de gasto con tarjeta: ${actual.descripcion}`,
+      importe: actual.importe,
+      referenciaTipo: "gastos_varios",
+      referenciaId: actual.id,
+      usuarioId: usuarioAutenticado.id
+    });
+
+    return updated;
+  });
 }

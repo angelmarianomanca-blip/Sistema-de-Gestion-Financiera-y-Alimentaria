@@ -47,6 +47,36 @@ export const actualizarTarjetaSchema = z
   })
   .strict();
 
+export const crearGastoTarjetaSchema = z
+  .object({
+    tarjetaId: z.number().int().positive("Seleccioná una tarjeta válida."),
+    fecha: isoDateTimeSchema,
+    descripcion: z
+      .string()
+      .trim()
+      .min(2, "Ingresá el producto o concepto de la compra.")
+      .max(140),
+    precioContado: centavosPositivosSchema,
+    cantidadCuotas: z.number().int().min(1).max(36).default(1),
+    conInteres: z.boolean().default(false),
+    porcentajeInteres: z.number().min(0).max(500).default(0),
+    importeTotalFinanciado: centavosPositivosSchema.optional()
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    if (
+      data.conInteres &&
+      data.importeTotalFinanciado !== undefined &&
+      data.importeTotalFinanciado < data.precioContado
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["importeTotalFinanciado"],
+        message: "El total financiado con interés no puede ser menor al precio contado."
+      });
+    }
+  });
+
 export const crearIngresoSchema = z
   .object({
     entidad: z.literal("ingreso"),

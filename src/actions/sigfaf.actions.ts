@@ -10,7 +10,12 @@ import {
   emitirFacturaMensual
 } from "@/services/facturas.service";
 import { crearMovimientoFinanciero, actualizarEntidadFinanciera } from "@/services/finanzas.service";
-import { crearTarjeta, actualizarTarjeta } from "@/services/tarjetas.service";
+import {
+  anularGastoTarjeta,
+  crearTarjeta,
+  actualizarTarjeta,
+  registrarGastoTarjeta
+} from "@/services/tarjetas.service";
 import { crearProducto, actualizarProducto } from "@/services/productos.service";
 import { crearCategoria, actualizarCategoria } from "@/services/categorias.service";
 import { crearEventoCalendario, actualizarEventoCalendario } from "@/services/calendario.service";
@@ -136,6 +141,33 @@ export async function actualizarTarjetaAction(id: number, payload: unknown) {
     revalidatePath("/tarjetas");
     revalidatePath(`/tarjetas/${id}`);
     revalidatePath("/calendario");
+    return res;
+  });
+}
+
+export async function registrarGastoTarjetaAction(payload: unknown) {
+  return runAuthAction(async (user) => {
+    const res = await registrarGastoTarjeta(user, payload);
+    revalidatePath("/tarjetas");
+    revalidatePath(`/tarjetas/${res.gasto.tarjetaId}`);
+    revalidatePath("/facturas/nueva");
+    revalidatePath("/movimientos");
+    revalidatePath("/");
+    return res;
+  });
+}
+
+export async function anularGastoTarjetaAction(
+  gastoVarioId: number,
+  tarjetaId: number
+) {
+  return runAuthAction(async (user) => {
+    const res = await anularGastoTarjeta(user, gastoVarioId);
+    revalidatePath("/tarjetas");
+    revalidatePath(`/tarjetas/${tarjetaId}`);
+    revalidatePath("/facturas/nueva");
+    revalidatePath("/movimientos");
+    revalidatePath("/");
     return res;
   });
 }

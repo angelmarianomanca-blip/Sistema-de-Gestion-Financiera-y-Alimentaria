@@ -36,6 +36,7 @@ import {
   Stack,
   StatusBadge
 } from "@/components/primitives";
+import { GastoTarjetaModal } from "@/components/gasto-tarjeta-modal";
 
 interface TarjetaRow {
   id: number;
@@ -64,8 +65,15 @@ export function TarjetasClient({
 }) {
   const router = useRouter();
   const [openNew, setOpenNew] = React.useState(false);
+  const [openGasto, setOpenGasto] = React.useState(false);
+  const [gastoTarjetaId, setGastoTarjetaId] = React.useState<number | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  const tarjetasActivas = React.useMemo(
+    () => tarjetas.filter((t) => t.activa),
+    [tarjetas]
+  );
 
   const [nombre, setNombre] = React.useState("");
   const [marca, setMarca] = React.useState<"Visa" | "Mastercard" | "Amex" | "Naranja" | "Otra">("Visa");
@@ -129,11 +137,24 @@ export function TarjetasClient({
           </StatusBadge>
         }
         actions={
-          esAdmin ? (
-            <Button onClick={() => setOpenNew(true)}>
-              <Plus className="h-4 w-4" /> Nueva Tarjeta
-            </Button>
-          ) : null
+          <div className="flex flex-wrap items-center gap-2">
+            {tarjetasActivas.length > 0 ? (
+              <Button
+                variant="warm"
+                onClick={() => {
+                  setGastoTarjetaId(tarjetasActivas[0]?.id);
+                  setOpenGasto(true);
+                }}
+              >
+                <Plus className="h-4 w-4" /> Registrar Gasto con Tarjeta
+              </Button>
+            ) : null}
+            {esAdmin ? (
+              <Button onClick={() => setOpenNew(true)}>
+                <Plus className="h-4 w-4" /> Nueva Tarjeta
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
@@ -236,11 +257,25 @@ export function TarjetasClient({
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Button asChild size="sm">
-                    <Link href={`/tarjetas/${t.id}?periodo=${t.periodoResumen}`}>
-                      Ver resumen y cuotas <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </Button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button asChild size="sm">
+                      <Link href={`/tarjetas/${t.id}?periodo=${t.periodoResumen}`}>
+                        Ver resumen y cuotas <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                    {t.activa ? (
+                      <Button
+                        size="sm"
+                        variant="warm"
+                        onClick={() => {
+                          setGastoTarjetaId(t.id);
+                          setOpenGasto(true);
+                        }}
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Cargar Gasto
+                      </Button>
+                    ) : null}
+                  </div>
                   {esAdmin ? (
                     <Button
                       variant="outline"
@@ -349,6 +384,21 @@ export function TarjetasClient({
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* MODAL REGISTRAR GASTO EXTERNO CON TARJETA (CON O SIN INTERÉS) */}
+      <GastoTarjetaModal
+        open={openGasto}
+        onOpenChange={setOpenGasto}
+        tarjetasActivas={tarjetasActivas.map((t) => ({
+          id: t.id,
+          nombre: t.nombre,
+          marca: t.marca,
+          ultimos4: t.ultimos4,
+          diaCierre: t.diaCierre
+        }))}
+        defaultTarjetaId={gastoTarjetaId}
+        onSuccess={(msg) => setFeedback({ type: "ok", text: msg })}
+      />
     </Stack>
   );
 }

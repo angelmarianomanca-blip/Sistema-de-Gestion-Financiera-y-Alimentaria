@@ -33,13 +33,17 @@ export const crearUsuarioSchema = z
 export const actualizarUsuarioSchema = z
   .object({
     nombre: z.string().trim().min(2).max(80).optional(),
+    email: z.string().trim().email("Email inválido.").max(120).optional(),
     rol: rolUsuarioSchema.optional(),
     activo: z.boolean().optional()
   })
   .strict()
   .refine(
     (d) =>
-      d.nombre !== undefined || d.rol !== undefined || d.activo !== undefined,
+      d.nombre !== undefined ||
+      d.email !== undefined ||
+      d.rol !== undefined ||
+      d.activo !== undefined,
     "Indicá al menos un campo para actualizar."
   );
 

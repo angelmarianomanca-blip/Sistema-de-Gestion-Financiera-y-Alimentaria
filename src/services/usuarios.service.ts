@@ -1,7 +1,18 @@
 import bcrypt from "bcryptjs";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { configuracionFamiliar, usuarios } from "@/db/schema";
+import {
+  ahorrosMovimientos,
+  cierresMercaderia,
+  comprasSuper,
+  configuracionFamiliar,
+  facturasMensuales,
+  gastosVarios,
+  ingresos,
+  libroMovimientos,
+  movimientosStock,
+  usuarios
+} from "@/db/schema";
 import { ApiError, parseOrThrow } from "@/lib/errors";
 import { requireRole, type AuthUser } from "@/lib/session";
 import {
@@ -132,10 +143,30 @@ export async function actualizarUsuario(
     }
   }
 
+  let emailNorm: string | undefined;
+  if (input.email !== undefined) {
+    emailNorm = input.email.toLowerCase();
+    if (emailNorm !== target.email.toLowerCase()) {
+      const dup = await db
+        .select({ id: usuarios.id })
+        .from(usuarios)
+        .where(eq(usuarios.email, emailNorm))
+        .get();
+      if (dup && dup.id !== targetId) {
+        throw new ApiError(
+          409,
+          "EMAIL_DUPLICADO",
+          "Ya existe otro usuario registrado con ese correo electrónico."
+        );
+      }
+    }
+  }
+
   const updated = await db
     .update(usuarios)
     .set({
       ...(input.nombre !== undefined ? { nombre: input.nombre } : {}),
+      ...(emailNorm !== undefined ? { email: emailNorm } : {}),
       ...(input.rol !== undefined ? { rol: input.rol } : {}),
       ...(input.activo !== undefined ? { activo: input.activo } : {})
     })
@@ -151,6 +182,59 @@ export async function actualizarUsuario(
     .get();
 
   return updated;
+}
+
+/**
+ * Elimina definitivamente una cuenta de usuario (exclusivo admin) si no posee
+ * movimientos registrados en el sistema y no corresponde al propio administrador.
+ * Si tiene historial, devuelve 409 USUARIO_EN_USO recomendando desactivarlo.
+ */
+export async function eliminarUsuario(
+  usuarioAutenticado: AuthUser,
+  targetId: number
+): Promise<{ eliminado: true; id: number }> {
+  requireRole(usuarioAutenticado, ["admin"]);
+
+  if (targetId === usuarioAutenticado.id) {
+    throw new ApiError(
+      422,
+      "OPERACION_SOBRE_SI_MISMO",
+      "No podés eliminar tu propia cuenta de administrador."
+    );
+  }
+
+  const target = await db
+    .select({ id: usuarios.id })
+    .from(usuarios)
+    .where(eq(usuarios.id, targetId))
+    .get();
+
+  if (!target) {
+    throw new ApiError(404, "NO_ENCONTRADO", "Usuario no encontrado.");
+  }
+
+  const checks = await Promise.all([
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(comprasSuper).where(eq(comprasSuper.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(movimientosStock).where(eq(movimientosStock.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(ingresos).where(eq(ingresos.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(gastosVarios).where(eq(gastosVarios.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(facturasMensuales).where(eq(facturasMensuales.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(ahorrosMovimientos).where(eq(ahorrosMovimientos.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(cierresMercaderia).where(eq(cierresMercaderia.usuarioId, targetId)).get(),
+    db.select({ cnt: sql<number>`count(*)`.mapWith(Number) }).from(libroMovimientos).where(eq(libroMovimientos.usuarioId, targetId)).get()
+  ]);
+
+  const totalAsociados = checks.reduce((acc, r) => acc + (r?.cnt ?? 0), 0);
+  if (totalAsociados > 0) {
+    throw new ApiError(
+      409,
+      "USUARIO_EN_USO",
+      "No podés eliminar este usuario porque ya tiene movimientos registrados. Podés desactivarlo para conservar el historial."
+    );
+  }
+
+  await db.delete(usuarios).where(eq(usuarios.id, targetId));
+  return { eliminado: true, id: targetId };
 }
 
 /**

@@ -9,12 +9,15 @@ import {
   Settings2,
   AlertCircle,
   CheckCircle2,
-  Shield
+  Shield,
+  Edit3,
+  Trash2
 } from "lucide-react";
 import {
   actualizarConfiguracionAction,
   actualizarUsuarioAction,
   crearUsuarioAction,
+  eliminarUsuarioAction,
   resetPasswordUsuarioAction
 } from "@/actions/sigfaf.actions";
 import type { UsuarioDTO } from "@/services/usuarios.service";
@@ -30,6 +33,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import {
+  ConfirmDialog,
   MoneyInput,
   PageHeader,
   Stack,
@@ -56,8 +60,10 @@ export function UsuariosClient({
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
 
-  // Modal Nuevo Usuario
+  // Modal Nuevo / Editar Usuario
   const [openNew, setOpenNew] = React.useState(false);
+  const [editTarget, setEditTarget] = React.useState<UsuarioDTO | null>(null);
+  const [deleteTarget, setDeleteTarget] = React.useState<UsuarioDTO | null>(null);
   const [nombre, setNombre] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -74,11 +80,37 @@ export function UsuariosClient({
     configuracion.presupuestoMercaderiaDefault
   );
 
-  async function handleCrearUsuario(e: React.FormEvent) {
+  function abrirCrearUsuario() {
+    setEditTarget(null);
+    setNombre("");
+    setEmail("");
+    setPassword("");
+    setRol("integrante");
+    setOpenNew(true);
+  }
+
+  function abrirEditarUsuario(u: UsuarioDTO) {
+    setEditTarget(u);
+    setNombre(u.nombre);
+    setEmail(u.email);
+    setPassword("");
+    setRol(u.rol);
+    setOpenNew(true);
+  }
+
+  async function handleGuardarUsuario(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
-    const res = await crearUsuarioAction({ nombre, email, password, rol });
+
+    const res = editTarget
+      ? await actualizarUsuarioAction(editTarget.id, {
+          nombre,
+          email,
+          rol
+        })
+      : await crearUsuarioAction({ nombre, email, password, rol });
+
     setBusy(false);
     if (!res.ok) {
       setFeedback({ type: "err", text: res.error.message });
@@ -88,7 +120,33 @@ export function UsuariosClient({
     setEmail("");
     setPassword("");
     setOpenNew(false);
-    setFeedback({ type: "ok", text: `Integrante "${res.data.nombre}" creado correctamente.` });
+    setEditTarget(null);
+    setFeedback({
+      type: "ok",
+      text: editTarget
+        ? `Datos de "${res.data.nombre}" actualizados correctamente.`
+        : `Integrante "${res.data.nombre}" creado correctamente.`
+    });
+    router.refresh();
+  }
+
+  async function handleEliminarUsuario() {
+    if (!deleteTarget) return;
+    setBusy(true);
+    setFeedback(null);
+    const res = await eliminarUsuarioAction(deleteTarget.id);
+    setBusy(false);
+    if (!res.ok) {
+      setDeleteTarget(null);
+      setFeedback({ type: "err", text: res.error.message });
+      return;
+    }
+    const deletedName = deleteTarget.nombre;
+    setDeleteTarget(null);
+    setFeedback({
+      type: "ok",
+      text: `Usuario "${deletedName}" eliminado definitivamente.`
+    });
     router.refresh();
   }
 
@@ -165,7 +223,7 @@ export function UsuariosClient({
         title="Familia, Usuarios y Configuración"
         description="Administrá los integrantes del hogar, sus roles de acceso y los parámetros globales de la casa."
         actions={
-          <Button onClick={() => setOpenNew(true)}>
+          <Button onClick={abrirCrearUsuario}>
             <UserPlus className="h-4 w-4" /> Nuevo Integrante
           </Button>
         }
@@ -249,13 +307,22 @@ export function UsuariosClient({
                         {u.activo ? "Activo" : "Inactivo"}
                       </StatusBadge>
                     </td>
-                    <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                    <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => abrirEditarUsuario(u)}
+                        title="Editar nombre, email o rol"
+                      >
+                        <Edit3 className="h-3.5 w-3.5" /> Editar
+                      </Button>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => setResetTarget(u)}
                       >
-                        <KeyRound className="h-3.5 w-3.5" /> Resetear Clave
+                        <KeyRound className="h-3.5 w-3.5" /> Clave
                       </Button>
                       <Button
                         variant="ghost"
@@ -266,6 +333,18 @@ export function UsuariosClient({
                         <Power className="h-3.5 w-3.5" />{" "}
                         {u.activo ? "Desactivar" : "Activar"}
                       </Button>
+                      {!esYo ? (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          disabled={busy}
+                          onClick={() => setDeleteTarget(u)}
+                          title="Eliminar usuario"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      ) : null}
                     </td>
                   </tr>
                 );
@@ -326,16 +405,26 @@ export function UsuariosClient({
         </CardContent>
       </Card>
 
-      {/* MODAL NUEVO INTEGRANTE */}
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
+      {/* MODAL NUEVO / EDITAR INTEGRANTE */}
+      <Dialog
+        open={openNew}
+        onOpenChange={(o) => {
+          setOpenNew(o);
+          if (!o) setEditTarget(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Crear Cuenta de Integrante</DialogTitle>
+            <DialogTitle>
+              {editTarget ? `Editar Integrante · ${editTarget.nombre}` : "Crear Cuenta de Integrante"}
+            </DialogTitle>
             <DialogDescription>
-              La contraseña debe tener al menos 8 caracteres y se almacena cifrada con bcrypt.
+              {editTarget
+                ? "Modificá el nombre, correo electrónico o rol del integrante."
+                : "La contraseña debe tener al menos 8 caracteres y se almacena cifrada con bcrypt."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCrearUsuario} className="space-y-4">
+          <form onSubmit={handleGuardarUsuario} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="u-nom">Nombre completo</Label>
               <Input
@@ -357,18 +446,20 @@ export function UsuariosClient({
                 placeholder="sofia@familia.test"
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="u-pass">Contraseña inicial</Label>
-                <Input
-                  id="u-pass"
-                  type="password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-              </div>
+            <div className={editTarget ? "space-y-1.5" : "grid grid-cols-2 gap-3"}>
+              {!editTarget ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="u-pass">Contraseña inicial</Label>
+                  <Input
+                    id="u-pass"
+                    type="password"
+                    required
+                    minLength={8}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="u-rol">Rol</Label>
                 <select
@@ -386,16 +477,39 @@ export function UsuariosClient({
               </div>
             </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setOpenNew(false)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setOpenNew(false);
+                  setEditTarget(null);
+                }}
+              >
                 Cancelar
               </Button>
               <Button type="submit" disabled={busy}>
-                Crear Cuenta
+                {busy
+                  ? "Guardando..."
+                  : editTarget
+                    ? "Guardar Cambios"
+                    : "Crear Cuenta"}
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* DIÁLOGO CONFIRMAR ELIMINACIÓN DE USUARIO */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`¿Eliminar a "${deleteTarget?.nombre ?? ""}"?`}
+        description="Esta acción elimina definitivamente la cuenta si no tiene movimientos registrados. Si ya registró consumos o finanzas, el sistema te indicará que la desactives para conservar el historial."
+        confirmLabel="Sí, eliminar usuario"
+        destructive
+        loading={busy}
+        onConfirm={handleEliminarUsuario}
+      />
 
       {/* MODAL RESET PASSWORD */}
       <Dialog open={Boolean(resetTarget)} onOpenChange={(o) => !o && setResetTarget(null)}>

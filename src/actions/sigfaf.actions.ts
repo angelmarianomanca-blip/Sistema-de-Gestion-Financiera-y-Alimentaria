@@ -24,6 +24,7 @@ import {
   actualizarConfiguracionFamiliar,
   actualizarUsuario,
   crearUsuario,
+  eliminarUsuario,
   resetearPasswordUsuario
 } from "@/services/usuarios.service";
 import { cambiarPasswordPropia } from "@/services/auth.service";
@@ -247,6 +248,14 @@ export async function crearUsuarioAction(payload: unknown) {
 export async function actualizarUsuarioAction(id: number, payload: unknown) {
   return runAuthAction(async (user) => {
     const res = await actualizarUsuario(user, id, payload);
+    revalidatePath("/usuarios");
+    return res;
+  });
+}
+
+export async function eliminarUsuarioAction(id: number) {
+  return runAuthAction(async (user) => {
+    const res = await eliminarUsuario(user, id);
     revalidatePath("/usuarios");
     return res;
   });

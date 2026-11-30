@@ -1,5 +1,5 @@
 // Service Worker liviano de SIGFAF v1.0 (PWA instalable + respaldo de lectura offline básico RI5)
-const CACHE_NAME = "sigfaf-v1-static";
+const CACHE_NAME = "sigfaf-v2-static";
 const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

@@ -12,6 +12,7 @@
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
     "db:reset-clean": "tsx src/db/reset-clean.ts",
+    "db:wipe-data": "tsx src/db/wipe-data-keep-users.ts",
     "verify": "tsx src/db/verify-invariants.ts"
   },
   "dependencies": {

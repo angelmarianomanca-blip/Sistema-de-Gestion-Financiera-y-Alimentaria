@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   EmptyState,
+  FormErrorBanner,
   MoneyInput,
   PageHeader,
   Stack,
@@ -65,6 +66,7 @@ export function StockClient({
   const [busyId, setBusyId] = React.useState<number | null>(null);
   const [busyModal, setBusyModal] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   // Modal Ajuste Rápido de Alacena
   const [ajusteTarget, setAjusteTarget] = React.useState<ProductoDTO | null>(null);
@@ -122,6 +124,7 @@ export function StockClient({
   }
 
   function openAjuste(p: ProductoDTO) {
+    setModalError(null);
     setAjusteTarget(p);
     setNuevaExistencia(p.existencia);
     setAjusteMotivo("Recuento físico en alacena");
@@ -132,6 +135,7 @@ export function StockClient({
     if (!ajusteTarget) return;
     setBusyModal(true);
     setFeedback(null);
+    setModalError(null);
     const res = await movimientoStockAction(ajusteTarget.id, {
       tipo: "ajuste_alacena",
       nuevaExistenciaReal: Number(nuevaExistencia),
@@ -139,7 +143,7 @@ export function StockClient({
     });
     setBusyModal(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     const nombre = ajusteTarget.nombre;
@@ -155,6 +159,7 @@ export function StockClient({
     e.preventDefault();
     setBusyModal(true);
     setFeedback(null);
+    setModalError(null);
     const payload: Record<string, unknown> = {
       nombre: newNombre,
       categoriaId: Number(newCatId),
@@ -169,7 +174,7 @@ export function StockClient({
     const res = await crearProductoAction(payload);
     setBusyModal(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setNewNombre("");
@@ -383,7 +388,7 @@ export function StockClient({
               <strong className="tabular-money">{ajusteTarget?.existencia}</strong> u.)
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitAjuste} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitAjuste} className="space-y-4">
             <div className="flex items-start gap-2 rounded-xl border border-primary/25 bg-primary/5 p-3 text-xs">
               <Info className="h-4 w-4 text-primary shrink-0 mt-0.5" />
               <span>
@@ -434,6 +439,8 @@ export function StockClient({
               />
             </div>
 
+            <FormErrorBanner error={modalError} />
+
             <DialogFooter>
               <Button
                 type="button"
@@ -451,7 +458,13 @@ export function StockClient({
       </Dialog>
 
       {/* MODAL NUEVO PRODUCTO */}
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
+      <Dialog
+        open={openNew}
+        onOpenChange={(o) => {
+          setOpenNew(o);
+          if (!o) setModalError(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nuevo Producto en Alacena</DialogTitle>
@@ -459,7 +472,7 @@ export function StockClient({
               Si cargás stock inicial, se registrará automáticamente como movimiento auditable.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitNuevo} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitNuevo} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="np-nombre">Nombre del producto</Label>
               <Input
@@ -535,11 +548,12 @@ export function StockClient({
               />
               <span>Incluir siempre en la lista habitual del Modo Supermercado</span>
             </label>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenNew(false)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={busyModal || !newCatId}>
+              <Button type="submit" disabled={busyModal}>
                 {busyModal ? "Creando..." : "Crear Producto"}
               </Button>
             </DialogFooter>

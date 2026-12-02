@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
-import { MoneyInput } from "@/components/primitives";
+import { FormErrorBanner, MoneyInput } from "@/components/primitives";
 
 export interface TarjetaOpcion {
   id: number;
@@ -148,7 +148,7 @@ export function GastoTarjetaModal({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label htmlFor="gt-tarjeta">Tarjeta</Label>
@@ -343,9 +343,7 @@ export function GastoTarjetaModal({
             </div>
           </div>
 
-          {error ? (
-            <p className="text-xs font-semibold text-destructive">{error}</p>
-          ) : null}
+          <FormErrorBanner error={error} />
 
           <DialogFooter>
             <Button
@@ -355,10 +353,7 @@ export function GastoTarjetaModal({
             >
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={busy || !tarjetaId || precioContado <= 0 || totalFinanciado <= 0}
-            >
+            <Button type="submit" disabled={busy}>
               {busy ? "Registrando..." : "Guardar Gasto en Tarjeta"}
             </Button>
           </DialogFooter>

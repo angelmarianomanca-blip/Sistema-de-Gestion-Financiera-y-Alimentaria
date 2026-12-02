@@ -35,6 +35,7 @@ import {
 import {
   ConfirmDialog,
   EmptyState,
+  FormErrorBanner,
   Grid,
   PageHeader,
   Stack,
@@ -75,6 +76,7 @@ export function TarjetasClient({
   const [gastoTarjetaId, setGastoTarjetaId] = React.useState<number | undefined>(undefined);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   const tarjetasActivas = React.useMemo(
     () => tarjetas.filter((t) => t.activa),
@@ -89,6 +91,7 @@ export function TarjetasClient({
 
   function abrirCrear() {
     setEditTarget(null);
+    setModalError(null);
     setNombre("");
     setMarca("Visa");
     setUltimos4("");
@@ -99,6 +102,7 @@ export function TarjetasClient({
 
   function abrirEditar(t: TarjetaRow) {
     setEditTarget(t);
+    setModalError(null);
     setNombre(t.nombre);
     setMarca(t.marca);
     setUltimos4(t.ultimos4 ?? "");
@@ -111,6 +115,7 @@ export function TarjetasClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
 
     const trimmed4 = ultimos4.trim();
     const payload = {
@@ -127,7 +132,7 @@ export function TarjetasClient({
 
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
 
@@ -385,7 +390,7 @@ export function TarjetasClient({
               Nunca ingreses los 16 dígitos ni el código de seguridad; solo un alias y los últimos 4 dígitos opcionales.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSaveTarjeta} className="space-y-4">
+          <form noValidate onSubmit={handleSaveTarjeta} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="tc-nombre">Alias / Banco</Label>
               <Input
@@ -455,6 +460,7 @@ export function TarjetasClient({
                 />
               </div>
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenNew(false)}>
                 Cancelar

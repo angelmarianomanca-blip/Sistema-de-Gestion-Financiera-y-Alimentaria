@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   ConfirmDialog,
+  FormErrorBanner,
   MoneyInput,
   PageHeader,
   Stack,
@@ -59,6 +60,7 @@ export function UsuariosClient({
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   // Modal Nuevo / Editar Usuario
   const [openNew, setOpenNew] = React.useState(false);
@@ -82,6 +84,7 @@ export function UsuariosClient({
 
   function abrirCrearUsuario() {
     setEditTarget(null);
+    setModalError(null);
     setNombre("");
     setEmail("");
     setPassword("");
@@ -91,6 +94,7 @@ export function UsuariosClient({
 
   function abrirEditarUsuario(u: UsuarioDTO) {
     setEditTarget(u);
+    setModalError(null);
     setNombre(u.nombre);
     setEmail(u.email);
     setPassword("");
@@ -102,6 +106,7 @@ export function UsuariosClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
 
     const res = editTarget
       ? await actualizarUsuarioAction(editTarget.id, {
@@ -113,7 +118,7 @@ export function UsuariosClient({
 
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setNombre("");
@@ -184,10 +189,11 @@ export function UsuariosClient({
     if (!resetTarget) return;
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await resetPasswordUsuarioAction(resetTarget.id, { passwordNueva });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     const targetName = resetTarget.nombre;
@@ -424,7 +430,7 @@ export function UsuariosClient({
                 : "La contraseña debe tener al menos 8 caracteres y se almacena cifrada con bcrypt."}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleGuardarUsuario} className="space-y-4">
+          <form noValidate onSubmit={handleGuardarUsuario} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="u-nom">Nombre completo</Label>
               <Input
@@ -476,6 +482,7 @@ export function UsuariosClient({
                 </select>
               </div>
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button
                 type="button"
@@ -483,6 +490,7 @@ export function UsuariosClient({
                 onClick={() => {
                   setOpenNew(false);
                   setEditTarget(null);
+                  setModalError(null);
                 }}
               >
                 Cancelar
@@ -512,7 +520,15 @@ export function UsuariosClient({
       />
 
       {/* MODAL RESET PASSWORD */}
-      <Dialog open={Boolean(resetTarget)} onOpenChange={(o) => !o && setResetTarget(null)}>
+      <Dialog
+        open={Boolean(resetTarget)}
+        onOpenChange={(o) => {
+          if (!o) {
+            setResetTarget(null);
+            setModalError(null);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Restablecer contraseña de {resetTarget?.nombre}</DialogTitle>
@@ -520,7 +536,7 @@ export function UsuariosClient({
               Definí una nueva contraseña temporal de al menos 8 caracteres.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleResetPassword} className="space-y-4">
+          <form noValidate onSubmit={handleResetPassword} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="rp-new">Nueva contraseña</Label>
               <Input
@@ -532,6 +548,7 @@ export function UsuariosClient({
                 onChange={(e) => setPasswordNueva(e.target.value)}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setResetTarget(null)}>
                 Cancelar

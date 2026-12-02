@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ShieldAlert, Home } from "lucide-react";
+import { ShieldAlert, Home, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -292,6 +292,23 @@ export function FamilyLogo({ size = 40 }: { size?: number }) {
         fill="hsl(var(--warm))"
       />
     </svg>
+  );
+}
+
+export function FormErrorBanner({
+  error
+}: {
+  error: string | null | undefined;
+}) {
+  if (!error) return null;
+  return (
+    <div
+      role="alert"
+      className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/15 px-3 py-2.5 text-xs font-medium text-destructive"
+    >
+      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+      <span>{error}</span>
+    </div>
   );
 }
 

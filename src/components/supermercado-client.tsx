@@ -38,6 +38,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import {
+  FormErrorBanner,
   MoneyInput,
   PageHeader,
   Stack,
@@ -114,6 +115,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
 
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   function addOrInc(p: SuperProducto) {
     setCart((prev) => {
@@ -220,6 +222,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await crearProductoAction({
       nombre: qaNombre,
       categoriaId: Number(qaCatId),
@@ -230,7 +233,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     const created: SuperProducto = {
@@ -269,6 +272,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
     if (cartItems.length === 0) return;
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
 
     const payload = {
       fecha: `${fechaCompra}T12:00:00-03:00`,
@@ -287,7 +291,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
     const res = await confirmarCompraSuperAction(payload);
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
 
@@ -542,7 +546,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
               Total del carrito: <strong className="tabular-money text-foreground">{formatARS(totalCarrito)}</strong> ({totalUnidades} unidades).
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleConfirmCheckout} className="space-y-4">
+          <form noValidate onSubmit={handleConfirmCheckout} className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label htmlFor="chk-com">Comercio / Supermercado</Label>
@@ -662,14 +666,13 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
               </div>
             )}
 
+            <FormErrorBanner error={modalError} />
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenCheckout(false)}>
                 Revisar carrito
               </Button>
-              <Button
-                type="submit"
-                disabled={busy || (modalidad === "credito" && !tarjetaId)}
-              >
+              <Button type="submit" disabled={busy}>
                 {busy ? "Confirmando compra..." : "Confirmar y Sumar Stock"}
               </Button>
             </DialogFooter>
@@ -678,7 +681,13 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
       </Dialog>
 
       {/* MODAL ALTA RÁPIDA DE PRODUCTO OCASIONAL */}
-      <Dialog open={openQuickAdd} onOpenChange={setOpenQuickAdd}>
+      <Dialog
+        open={openQuickAdd}
+        onOpenChange={(o) => {
+          setOpenQuickAdd(o);
+          if (!o) setModalError(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Agregar Producto Nuevo / Ocasional</DialogTitle>
@@ -686,7 +695,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
               Se crea en el catálogo y se suma directo a tu carrito sin perder los demás ítems.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleQuickAdd} className="space-y-4">
+          <form noValidate onSubmit={handleQuickAdd} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="qa-nom">Nombre del producto</Label>
               <Input
@@ -741,6 +750,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
               />
               <span>Guardar como producto habitual de próximas compras</span>
             </label>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenQuickAdd(false)}>
                 Cancelar

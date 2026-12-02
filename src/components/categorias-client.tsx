@@ -25,7 +25,7 @@ import {
   DialogHeader,
   DialogTitle
 } from "@/components/ui/dialog";
-import { PageHeader, Stack, StatusBadge } from "@/components/primitives";
+import { FormErrorBanner, PageHeader, Stack, StatusBadge } from "@/components/primitives";
 
 interface CategoriaRow {
   id: number;
@@ -46,15 +46,17 @@ export function CategoriasClient({
   const [orden, setOrden] = React.useState(categorias.length + 1);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await crearCategoriaAction({ nombre, orden: Number(orden) });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setNombre("");
@@ -159,13 +161,19 @@ export function CategoriasClient({
         </CardContent>
       </Card>
 
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
+      <Dialog
+        open={openNew}
+        onOpenChange={(o) => {
+          setOpenNew(o);
+          if (!o) setModalError(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nueva Categoría</DialogTitle>
             <DialogDescription>El nombre debe ser único dentro de la alacena familiar.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form noValidate onSubmit={handleCreate} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="cat-nom">Nombre</Label>
               <Input
@@ -187,6 +195,7 @@ export function CategoriasClient({
                 onChange={(e) => setOrden(Number(e.target.value))}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenNew(false)}>
                 Cancelar

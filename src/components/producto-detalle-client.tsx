@@ -30,6 +30,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import {
+  FormErrorBanner,
   Grid,
   MoneyInput,
   PageHeader,
@@ -87,6 +88,7 @@ export function ProductoDetalleClient({
   const router = useRouter();
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   const [openEdit, setOpenEdit] = React.useState(false);
   const [nombre, setNombre] = React.useState(producto.nombre);
@@ -127,6 +129,7 @@ export function ProductoDetalleClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await movimientoStockAction(producto.id, {
       tipo: "ajuste_alacena",
       nuevaExistenciaReal: Number(nuevaExistencia),
@@ -134,7 +137,7 @@ export function ProductoDetalleClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setOpenAjuste(false);
@@ -146,6 +149,7 @@ export function ProductoDetalleClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     // Nunca enviamos `existencia` (Regla 2)
     const res = await actualizarProductoAction(producto.id, {
       nombre,
@@ -156,7 +160,7 @@ export function ProductoDetalleClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setOpenEdit(false);
@@ -367,7 +371,7 @@ export function ProductoDetalleClient({
               Corrige el stock físico sin generar movimiento financiero.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={guardarAjuste} className="space-y-4">
+          <form noValidate onSubmit={guardarAjuste} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="det-aj">Nueva existencia real</Label>
               <div className="flex items-center gap-2">
@@ -406,6 +410,7 @@ export function ProductoDetalleClient({
                 onChange={(e) => setMotivoAjuste(e.target.value)}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenAjuste(false)}>
                 Cancelar
@@ -419,7 +424,13 @@ export function ProductoDetalleClient({
       </Dialog>
 
       {/* MODAL EDITAR FICHA */}
-      <Dialog open={openEdit} onOpenChange={setOpenEdit}>
+      <Dialog
+        open={openEdit}
+        onOpenChange={(o) => {
+          setOpenEdit(o);
+          if (!o) setModalError(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Editar Metadatos del Producto</DialogTitle>
@@ -427,7 +438,7 @@ export function ProductoDetalleClient({
               Las existencias solo se modifican mediante consumos, compras o ajustes auditables.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={guardarMetadatos} className="space-y-4">
+          <form noValidate onSubmit={guardarMetadatos} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="ed-nom">Nombre</Label>
               <Input
@@ -481,6 +492,7 @@ export function ProductoDetalleClient({
               />
               <span>Habitual en Modo Supermercado</span>
             </label>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenEdit(false)}>
                 Cancelar

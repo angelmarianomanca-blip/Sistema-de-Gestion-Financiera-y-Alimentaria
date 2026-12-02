@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
 import { anularGastoTarjetaAction } from "@/actions/sigfaf.actions";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/primitives";
+import { ConfirmDialog, FormErrorBanner } from "@/components/primitives";
 import { GastoTarjetaModal, type TarjetaOpcion } from "./gasto-tarjeta-modal";
 
 export function AgregarGastoEnTarjetaButton({
@@ -42,15 +42,19 @@ export function EliminarGastoTarjetaButton({
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
 
   async function handleConfirm() {
     setBusy(true);
+    setError(null);
     const res = await anularGastoTarjetaAction(gastoVarioId, tarjetaId);
     setBusy(false);
-    if (res.ok) {
-      setOpen(false);
-      router.refresh();
+    if (!res.ok) {
+      setError(res.error.message);
+      return;
     }
+    setOpen(false);
+    router.refresh();
   }
 
   return (
@@ -60,7 +64,10 @@ export function EliminarGastoTarjetaButton({
         size="icon"
         className="h-7 w-7 text-muted-foreground hover:text-destructive"
         title="Dar de baja este gasto y sus cuotas"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setError(null);
+          setOpen(true);
+        }}
       >
         <Trash2 className="h-3.5 w-3.5" />
       </Button>
@@ -73,7 +80,9 @@ export function EliminarGastoTarjetaButton({
         destructive
         loading={busy}
         onConfirm={handleConfirm}
-      />
+      >
+        <FormErrorBanner error={error} />
+      </ConfirmDialog>
     </>
   );
 }

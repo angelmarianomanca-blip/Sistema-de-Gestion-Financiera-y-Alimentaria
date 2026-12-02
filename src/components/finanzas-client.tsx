@@ -45,6 +45,7 @@ import {
 import {
   ConfirmDialog,
   EmptyState,
+  FormErrorBanner,
   Grid,
   MoneyInput,
   PageHeader,
@@ -132,6 +133,7 @@ export function FinanzasClient({
   const [modal, setModal] = React.useState<TabKey | null>(null);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
   const [confirmTarget, setConfirmTarget] = React.useState<{
     entidad: "ingreso" | "gasto_vario";
     id: number;
@@ -200,6 +202,7 @@ export function FinanzasClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await crearFinanzaAction({
       entidad: "ingreso",
       periodo: ingFecha.slice(0, 7),
@@ -210,7 +213,7 @@ export function FinanzasClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setIngDesc("");
@@ -224,6 +227,7 @@ export function FinanzasClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await crearFinanzaAction({
       entidad: "gasto_fijo",
       nombre: fijoNombre,
@@ -233,7 +237,7 @@ export function FinanzasClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setFijoNombre("");
@@ -246,6 +250,7 @@ export function FinanzasClient({
   async function handleSubmitVario(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
+    setModalError(null);
 
     if (
       varioModalidad === "credito" &&
@@ -253,10 +258,7 @@ export function FinanzasClient({
       varioModoInteres === "cuota" &&
       varioTotalFinanciado < varioImporte
     ) {
-      setFeedback({
-        type: "err",
-        text: "El total de cuotas no puede ser menor al precio contado."
-      });
+      setModalError("El total de cuotas no puede ser menor al precio contado.");
       return;
     }
 
@@ -285,7 +287,7 @@ export function FinanzasClient({
 
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setVarioDesc("");
@@ -308,6 +310,7 @@ export function FinanzasClient({
     e.preventDefault();
     setBusy(true);
     setFeedback(null);
+    setModalError(null);
     const res = await crearFinanzaAction({
       entidad: "ahorro",
       periodo: ahorroFecha.slice(0, 7),
@@ -318,7 +321,7 @@ export function FinanzasClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setAhorroDesc("");
@@ -758,13 +761,21 @@ export function FinanzasClient({
       ) : null}
 
       {/* MODALES */}
-      <Dialog open={modal === "ingresos"} onOpenChange={(o) => !o && setModal(null)}>
+      <Dialog
+        open={modal === "ingresos"}
+        onOpenChange={(o) => {
+          if (!o) {
+            setModal(null);
+            setModalError(null);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Registrar Ingreso Familiar</DialogTitle>
             <DialogDescription>Se imputará al período de la fecha elegida y al Libro Diario.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitIngreso} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitIngreso} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="ing-desc">Descripción</Label>
               <Input
@@ -805,11 +816,12 @@ export function FinanzasClient({
                 onChangeCentavos={setIngImporte}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setModal(null)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={busy || ingImporte <= 0}>
+              <Button type="submit" disabled={busy}>
                 {busy ? "Guardando..." : "Guardar Ingreso"}
               </Button>
             </DialogFooter>
@@ -817,13 +829,21 @@ export function FinanzasClient({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={modal === "fijos"} onOpenChange={(o) => !o && setModal(null)}>
+      <Dialog
+        open={modal === "fijos"}
+        onOpenChange={(o) => {
+          if (!o) {
+            setModal(null);
+            setModalError(null);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Nuevo Gasto Fijo Recurrente</DialogTitle>
             <DialogDescription>Se precargará cada mes como plantilla editable al emitir la Factura Mensual.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitFijo} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitFijo} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="fijo-nombre">Nombre del gasto</Label>
               <Input
@@ -865,6 +885,7 @@ export function FinanzasClient({
                 onChangeCentavos={setFijoImporte}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setModal(null)}>
                 Cancelar
@@ -877,7 +898,15 @@ export function FinanzasClient({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={modal === "varios"} onOpenChange={(o) => !o && setModal(null)}>
+      <Dialog
+        open={modal === "varios"}
+        onOpenChange={(o) => {
+          if (!o) {
+            setModal(null);
+            setModalError(null);
+          }
+        }}
+      >
         <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle>Registrar Gasto Vario</DialogTitle>
@@ -885,7 +914,7 @@ export function FinanzasClient({
               Elegí Contado o Tarjeta de Crédito (con o sin interés y corte día {diaCierrePreview}). También podés cargar consumos directo desde la sección Tarjetas.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitVario} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitVario} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="vario-desc">Descripción</Label>
               <Input
@@ -1117,18 +1146,13 @@ export function FinanzasClient({
               </div>
             )}
 
+            <FormErrorBanner error={modalError} />
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setModal(null)}>
                 Cancelar
               </Button>
-              <Button
-                type="submit"
-                disabled={
-                  busy ||
-                  varioImporte <= 0 ||
-                  (varioModalidad === "credito" && (!varioTarjetaId || varioTotalFinanciado <= 0))
-                }
-              >
+              <Button type="submit" disabled={busy}>
                 {busy ? "Guardando..." : "Registrar Gasto"}
               </Button>
             </DialogFooter>
@@ -1136,7 +1160,15 @@ export function FinanzasClient({
         </DialogContent>
       </Dialog>
 
-      <Dialog open={modal === "ahorros"} onOpenChange={(o) => !o && setModal(null)}>
+      <Dialog
+        open={modal === "ahorros"}
+        onOpenChange={(o) => {
+          if (!o) {
+            setModal(null);
+            setModalError(null);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Movimiento del Fondo de Ahorros</DialogTitle>
@@ -1144,7 +1176,7 @@ export function FinanzasClient({
               Saldo disponible actual: {formatARS(data.totales.saldoAhorrosAcumulado)}.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleSubmitAhorro} className="space-y-4">
+          <form noValidate onSubmit={handleSubmitAhorro} className="space-y-4">
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -1199,11 +1231,12 @@ export function FinanzasClient({
                 />
               </div>
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setModal(null)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={busy || ahorroImporte <= 0}>
+              <Button type="submit" disabled={busy}>
                 {busy ? "Registrando..." : "Confirmar Movimiento"}
               </Button>
             </DialogFooter>

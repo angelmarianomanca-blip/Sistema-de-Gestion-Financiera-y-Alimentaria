@@ -58,7 +58,14 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/perfil", label: "Mi Perfil / PWA", icon: UserCircle, roles: ["admin", "cogestor", "integrante"] }
 ];
 
-const MOBILE_BOTTOM_ITEMS = [
+const MOBILE_BOTTOM_ITEMS_GESTION = [
+  { href: "/", label: "Inicio", icon: Home },
+  { href: "/finanzas", label: "Finanzas", icon: Wallet },
+  { href: "/stock", label: "Stock", icon: Package },
+  { href: "/calendario", label: "Calendario", icon: CalendarDays }
+];
+
+const MOBILE_BOTTOM_ITEMS_INTEGRANTE = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/stock", label: "Stock", icon: Package },
   { href: "/supermercado", label: "Súper", icon: ShoppingCart },
@@ -437,7 +444,10 @@ export function AppShell({
 
       {/* BOTTOM BAR MÓVIL FIJA (< 1024px) — 4 accesos + Menú (§4 / §8) */}
       <nav className="no-print fixed bottom-0 inset-x-0 z-30 h-16 border-t border-border/75 bg-card/85 backdrop-blur-2xl grid grid-cols-5 lg:hidden">
-        {MOBILE_BOTTOM_ITEMS.map((item) => {
+        {(user.rol === "integrante"
+          ? MOBILE_BOTTOM_ITEMS_INTEGRANTE
+          : MOBILE_BOTTOM_ITEMS_GESTION
+        ).map((item) => {
           const Icon = item.icon;
           const active = isNavActive(item.href, pathname);
           return (

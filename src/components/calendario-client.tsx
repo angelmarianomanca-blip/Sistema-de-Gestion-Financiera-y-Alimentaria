@@ -32,6 +32,7 @@ import {
   DialogTitle
 } from "@/components/ui/dialog";
 import {
+  FormErrorBanner,
   MoneyInput,
   PageHeader,
   Stack,
@@ -81,6 +82,7 @@ export function CalendarioClient({
   const [montoEstimado, setMontoEstimado] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
   const [feedback, setFeedback] = React.useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [modalError, setModalError] = React.useState<string | null>(null);
 
   const [hoyY, hoyM] = data.hoyISO.split("-").map(Number);
 
@@ -116,11 +118,9 @@ export function CalendarioClient({
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    setModalError(null);
     if (fechaElegida < data.hoyISO) {
-      setFeedback({
-        type: "err",
-        text: "No se pueden agendar fechas anteriores a hoy."
-      });
+      setModalError("No se pueden agendar fechas anteriores a hoy.");
       return;
     }
     const [yStr, mStr, dStr] = fechaElegida.split("-");
@@ -136,7 +136,7 @@ export function CalendarioClient({
     });
     setBusy(false);
     if (!res.ok) {
-      setFeedback({ type: "err", text: res.error.message });
+      setModalError(res.error.message);
       return;
     }
     setOpenNew(false);
@@ -489,7 +489,13 @@ export function CalendarioClient({
       </div>
 
       {/* MODAL AGENDAR FECHA (bloquea fechas pasadas min={hoyISO}) */}
-      <Dialog open={openNew} onOpenChange={setOpenNew}>
+      <Dialog
+        open={openNew}
+        onOpenChange={(o) => {
+          setOpenNew(o);
+          if (!o) setModalError(null);
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Agendar Cumpleaños o Evento Familiar</DialogTitle>
@@ -497,7 +503,7 @@ export function CalendarioClient({
               Solo se pueden agendar fechas de hoy ({data.hoyISO}) en adelante.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreate} className="space-y-4">
+          <form noValidate onSubmit={handleCreate} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="cal-tit">Título</Label>
               <Input
@@ -546,6 +552,7 @@ export function CalendarioClient({
                 onChangeCentavos={setMontoEstimado}
               />
             </div>
+            <FormErrorBanner error={modalError} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setOpenNew(false)}>
                 Cancelar

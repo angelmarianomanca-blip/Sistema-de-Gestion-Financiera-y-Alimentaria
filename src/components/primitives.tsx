@@ -77,19 +77,23 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
+    <div className="flex flex-wrap items-end justify-between gap-3 pb-1 border-b border-border/60">
+      <div className="space-y-1.5 pb-2">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-[-0.01em] leading-[1.04] text-foreground">
             {title}
           </h1>
           {badge}
         </div>
         {description ? (
-          <p className="text-xs sm:text-sm text-muted-foreground">{description}</p>
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl leading-relaxed">
+            {description}
+          </p>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? (
+        <div className="flex flex-wrap items-center gap-2 pb-2">{actions}</div>
+      ) : null}
     </div>
   );
 }
@@ -261,7 +265,7 @@ export function MoneyInput({
 }
 
 /**
- * Logo ilustrado familiar de Familia Manca (casita cálida verde pino con techo terracota y corazón).
+ * Emblema arquitectónico familiar SIGFAF (anillo concéntrico + casita cálida con corazón).
  */
 export function FamilyLogo({ size = 40 }: { size?: number }) {
   return (
@@ -274,22 +278,26 @@ export function FamilyLogo({ size = 40 }: { size?: number }) {
       className="shrink-0"
       aria-label="Logo SIGFAF Familia Manca"
     >
-      <rect width="48" height="48" rx="14" fill="hsl(var(--primary))" />
+      <circle cx="24" cy="24" r="22.5" fill="hsl(var(--card))" stroke="hsl(var(--warm))" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="18" stroke="hsl(var(--primary))" strokeOpacity="0.45" strokeWidth="1" />
       <path
-        d="M9 23.5L24 11L39 23.5"
-        stroke="#f5d0b5"
-        strokeWidth="3.6"
+        d="M12.5 23.5L24 13.5L35.5 23.5"
+        stroke="hsl(var(--warm))"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <path d="M33 15.5V11.5H36.5V18.5" fill="hsl(var(--warm))" />
       <path
-        d="M14 22.5V35.5C14 36.88 15.12 38 16.5 38H31.5C32.88 38 34 36.88 34 35.5V22.5"
-        fill="#faf7f2"
+        d="M16.5 23V33.5C16.5 34.6 17.4 35.5 18.5 35.5H29.5C30.6 35.5 31.5 34.6 31.5 33.5V23"
+        stroke="hsl(var(--foreground))"
+        strokeOpacity="0.88"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
       <path
-        d="M24 33.2C24 33.2 18.6 29.7 18.6 26.2C18.6 24.4 20 23.2 21.6 23.2C22.6 23.2 23.5 23.8 24 24.6C24.5 23.8 25.4 23.2 26.4 23.2C28 23.2 29.4 24.4 29.4 26.2C29.4 29.7 24 33.2 24 33.2Z"
-        fill="hsl(var(--warm))"
+        d="M24 31.4C24 31.4 19.7 28.6 19.7 25.8C19.7 24.4 20.8 23.4 22.1 23.4C22.9 23.4 23.6 23.9 24 24.5C24.4 23.9 25.1 23.4 25.9 23.4C27.2 23.4 28.3 24.4 28.3 25.8C28.3 28.6 24 31.4 24 31.4Z"
+        fill="hsl(var(--primary))"
       />
     </svg>
   );

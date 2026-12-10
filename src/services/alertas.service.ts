@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte } from "drizzle-orm";
+import { and, eq, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cierresMercaderia,
@@ -178,4 +178,85 @@ export async function obtenerAlertasVisuales(
   }
 
   return alertas;
+}
+
+/**
+ * Consulta liviana exclusiva para el AppShell (layout.tsx):
+ * reemplaza múltiples scans/joins por 4 consultas escalares COUNT en paralelo
+ * para acelerar cada navegación móvil sobre Turso.
+ */
+export async function obtenerResumenShell(
+  usuarioAutenticado: AuthUser,
+  periodo?: string
+): Promise<{
+  nombreHogar: string;
+  faltantesCount: number;
+  alertasCount: number;
+}> {
+  requireRole(usuarioAutenticado, ["admin", "cogestor", "integrante"]);
+
+  const per = periodo || getPeriodoActualAR();
+  const [anioStr, mesStr] = per.split("-");
+  const anioNum = Number(anioStr);
+  const mesNum = Number(mesStr);
+
+  const [cfg, faltantesRow, eventosMes, excesosRow] = await Promise.all([
+    db
+      .select({ nombreHogar: configuracionFamiliar.nombreHogar })
+      .from(configuracionFamiliar)
+      .where(eq(configuracionFamiliar.id, 1))
+      .get(),
+    db
+      .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
+      .from(productos)
+      .where(
+        and(
+          eq(productos.activo, true),
+          lte(productos.existencia, productos.stockMinimo)
+        )
+      )
+      .get(),
+    db
+      .select({ anio: eventosCalendario.anio })
+      .from(eventosCalendario)
+      .where(
+        and(
+          eq(eventosCalendario.activo, true),
+          eq(eventosCalendario.mes, mesNum)
+        )
+      )
+      .all(),
+    usuarioAutenticado.rol === "integrante"
+      ? Promise.resolve({ cnt: 0 })
+      : db
+          .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
+          .from(cierresMercaderia)
+          .where(
+            and(
+              eq(cierresMercaderia.resultado, "exceso_alerta"),
+              isNull(cierresMercaderia.alertaAplicadaEnFacturaId)
+            )
+          )
+          .get()
+  ]);
+
+  const faltantesCount = faltantesRow?.cnt ?? 0;
+  const tieneEventosMes = eventosMes.some(
+    (e) => e.anio === null || e.anio === anioNum
+  );
+  const excesosCount = excesosRow?.cnt ?? 0;
+
+  let alertasCount = 0;
+  if (faltantesCount > 0) alertasCount += 1;
+  if (usuarioAutenticado.rol !== "integrante") {
+    alertasCount += excesosCount;
+    alertasCount += 1; // Hito día de administración / cierre tarjetas
+  }
+  if (tieneEventosMes) alertasCount += 1;
+
+  return {
+    nombreHogar: cfg?.nombreHogar ?? "Familia Manca",
+    faltantesCount,
+    alertasCount
+  };
 }

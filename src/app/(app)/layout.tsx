@@ -2,9 +2,7 @@ import * as React from "react";
 import { redirect } from "next/navigation";
 import { getPeriodoActualAR } from "@/lib/format";
 import { getCurrentUser } from "@/lib/session";
-import { obtenerAlertasVisuales } from "@/services/alertas.service";
-import { listarProductos } from "@/services/productos.service";
-import { obtenerConfiguracionFamiliar } from "@/services/usuarios.service";
+import { obtenerResumenShell } from "@/services/alertas.service";
 import { AppShell } from "@/components/app-shell";
 
 export default async function ProtectedAppLayout({
@@ -18,19 +16,15 @@ export default async function ProtectedAppLayout({
   }
 
   const periodoActual = getPeriodoActualAR();
-  const [cfg, alertas, faltantes] = await Promise.all([
-    obtenerConfiguracionFamiliar(user),
-    obtenerAlertasVisuales(user, periodoActual),
-    listarProductos(user, { soloFaltantes: true })
-  ]);
+  const shell = await obtenerResumenShell(user, periodoActual);
 
   return (
     <AppShell
       user={user}
-      nombreHogar={cfg.nombreHogar}
+      nombreHogar={shell.nombreHogar}
       periodoActual={periodoActual}
-      alertasCount={alertas.length}
-      faltantesCount={faltantes.length}
+      alertasCount={shell.alertasCount}
+      faltantesCount={shell.faltantesCount}
     >
       {children}
     </AppShell>

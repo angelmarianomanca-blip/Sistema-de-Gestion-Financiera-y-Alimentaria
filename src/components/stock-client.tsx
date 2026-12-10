@@ -19,7 +19,7 @@ import {
   crearProductoAction,
   movimientoStockAction
 } from "@/actions/sigfaf.actions";
-import { formatARS } from "@/lib/format";
+import { formatARS, getStockSemaforo } from "@/lib/format";
 import type { ProductoDTO } from "@/services/productos.service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,7 +59,13 @@ export function StockClient({
   puedeGestionarCatalogo: boolean;
 }) {
   const router = useRouter();
+  const [localProductos, setLocalProductos] = React.useState<ProductoDTO[]>(productos);
+  React.useEffect(() => {
+    setLocalProductos(productos);
+  }, [productos]);
+
   const [query, setQuery] = React.useState("");
+  const deferredQuery = React.useDeferredValue(query);
   const [catId, setCatId] = React.useState<number | "all">("all");
   const [soloFaltantes, setSoloFaltantes] = React.useState(false);
 
@@ -84,8 +90,8 @@ export function StockClient({
   const [newHabitual, setNewHabitual] = React.useState(true);
 
   const filtrados = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return productos.filter((p) => {
+    const q = deferredQuery.trim().toLowerCase();
+    return localProductos.filter((p) => {
       if (catId !== "all" && p.categoriaId !== catId) return false;
       if (soloFaltantes && p.semaforo !== "rojo") return false;
       if (
@@ -98,14 +104,32 @@ export function StockClient({
       }
       return true;
     });
-  }, [productos, query, catId, soloFaltantes]);
+  }, [localProductos, deferredQuery, catId, soloFaltantes]);
 
-  const faltantesTotal = productos.filter((p) => p.semaforo === "rojo").length;
+  const faltantesTotal = localProductos.filter((p) => p.semaforo === "rojo").length;
 
   async function handleConsumoRapido(p: ProductoDTO) {
     if (p.existencia <= 0) return;
+    const prevSnapshot = localProductos;
+    const nextExistencia = Math.max(0, p.existencia - 1);
+    const nextSem = getStockSemaforo(nextExistencia, p.stockMinimo);
+
+    // Actualización optimista 0ms: el usuario ve el descuento instantáneamente al tocar "-"
+    setLocalProductos((prev) =>
+      prev.map((item) =>
+        item.id === p.id
+          ? {
+              ...item,
+              existencia: nextExistencia,
+              semaforo: nextSem.estado,
+              semaforoLabel: nextSem.label
+            }
+          : item
+      )
+    );
     setBusyId(p.id);
     setFeedback(null);
+
     const res = await movimientoStockAction(p.id, {
       tipo: "consumo",
       cantidad: 1,
@@ -113,6 +137,7 @@ export function StockClient({
     });
     setBusyId(null);
     if (!res.ok) {
+      setLocalProductos(prevSnapshot);
       setFeedback({ type: "err", text: res.error.message });
       return;
     }

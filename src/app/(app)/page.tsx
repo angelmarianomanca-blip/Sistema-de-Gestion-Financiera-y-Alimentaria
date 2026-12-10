@@ -36,7 +36,7 @@ import {
   Stack,
   StatusBadge
 } from "@/components/primitives";
-import { DashboardCharts } from "@/components/dashboard-charts";
+import { DashboardChartsLazy } from "@/components/dashboard-charts-lazy";
 
 export const metadata = {
   title: "Inicio"
@@ -251,15 +251,15 @@ export default async function DashboardPage({
 
       {/* BENTO GRID 4 KPIs PRINCIPALES (§8 / RF-T1) */}
       <Grid cols={4}>
-        <Card className="border-t-4 border-t-primary">
+        <Card className="border-t-2 border-t-primary">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription className="font-semibold">
-                Ingresos del Mes
-              </CardDescription>
+              <span className="eyebrow-mono text-muted-foreground">
+                01 · Ingresos
+              </span>
               <Wallet className="h-4 w-4 text-primary" />
             </div>
-            <CardTitle className="text-2xl tabular-money">
+            <CardTitle className="text-2xl tabular-money pt-1">
               {formatARS(kpis.ingresosMes)}
             </CardTitle>
           </CardHeader>
@@ -271,15 +271,15 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-t-4 border-t-warm">
+        <Card className="border-t-2 border-t-warm">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription className="font-semibold">
-                Compromisos / Factura
-              </CardDescription>
+              <span className="eyebrow-mono text-muted-foreground">
+                02 · Compromisos
+              </span>
               <ReceiptText className="h-4 w-4 text-warm" />
             </div>
-            <CardTitle className="text-2xl tabular-money">
+            <CardTitle className="text-2xl tabular-money pt-1">
               {formatARS(kpis.compromisosFactura)}
             </CardTitle>
           </CardHeader>
@@ -312,15 +312,15 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-t-4 border-t-emerald-600">
+        <Card className="border-t-2 border-t-emerald-500">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription className="font-semibold">
-                Fondo de Ahorros
-              </CardDescription>
-              <PiggyBank className="h-4 w-4 text-emerald-600" />
+              <span className="eyebrow-mono text-muted-foreground">
+                03 · Ahorros
+              </span>
+              <PiggyBank className="h-4 w-4 text-emerald-500" />
             </div>
-            <CardTitle className="text-2xl tabular-money text-emerald-700 dark:text-emerald-400">
+            <CardTitle className="text-2xl tabular-money text-emerald-500 dark:text-emerald-400 pt-1">
               {formatARS(kpis.ahorroAcumulado)}
             </CardTitle>
           </CardHeader>
@@ -332,17 +332,17 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
 
-        <Card className="border-t-4 border-t-blue-600">
+        <Card className="border-t-2 border-t-primary">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
-              <CardDescription className="font-semibold">
-                Variable de Mercadería
-              </CardDescription>
+              <span className="eyebrow-mono text-muted-foreground">
+                04 · Mercadería
+              </span>
               <StatusBadge tone={mercTone} className="text-[10px] tabular-money">
                 {pctMerc}% usado
               </StatusBadge>
             </div>
-            <CardTitle className="text-2xl tabular-money">
+            <CardTitle className="text-2xl tabular-money pt-1">
               {formatARS(kpis.mercaderia.disponible)}
             </CardTitle>
           </CardHeader>
@@ -436,8 +436,8 @@ export default async function DashboardPage({
         </CardContent>
       </Card>
 
-      {/* GRÁFICOS ANALÍTICOS CON CHART.JS (RF-T3) */}
-      <DashboardCharts
+      {/* GRÁFICOS ANALÍTICOS CON CHART.JS DIFERIDO (RF-T3) */}
+      <DashboardChartsLazy
         evolucion={tablero.evolucionSeisMeses}
         distribucion={tablero.distribucionMes}
         periodoLabel={periodoLabel}

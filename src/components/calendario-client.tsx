@@ -75,7 +75,13 @@ export function CalendarioClient({
   puedeEditar: boolean;
 }) {
   const router = useRouter();
+  const [isNavigating, startTransition] = React.useTransition();
+  const [optimisticTarget, setOptimisticTarget] = React.useState<{ anio: number; mes: number } | null>(null);
   const [openNew, setOpenNew] = React.useState(false);
+
+  React.useEffect(() => {
+    setOptimisticTarget(null);
+  }, [data.anio, data.mes]);
   const [titulo, setTitulo] = React.useState("");
   const [tipo, setTipo] = React.useState<"cumpleanos" | "evento_familiar" | "recordatorio">("evento_familiar");
   const [fechaElegida, setFechaElegida] = React.useState(data.hoyISO);
@@ -98,8 +104,13 @@ export function CalendarioClient({
     }
     if (targetY < 2020) targetY = 2020;
     if (targetY > 2100) targetY = 2100;
-    router.push(`/calendario?anio=${targetY}&mes=${targetM}`);
+    setOptimisticTarget({ anio: targetY, mes: targetM });
+    startTransition(() => {
+      router.push(`/calendario?anio=${targetY}&mes=${targetM}`);
+    });
   }
+
+  const activeMesDisplay = optimisticTarget?.mes ?? data.mes;
 
   function openModalForDate(isoDate: string) {
     if (!puedeEditar) return;
@@ -237,18 +248,18 @@ export function CalendarioClient({
       <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">
         {MESES_AR.slice(1).map((nombre, idx) => {
           const mNum = idx + 1;
-          const active = mNum === data.mes;
+          const active = mNum === activeMesDisplay;
           const tieneEv = data.mesesConEventos.includes(mNum);
           return (
             <button
               key={nombre}
               type="button"
               onClick={() => goTo(data.anio, mNum)}
-              className={`relative rounded-xl border px-2 py-2 text-xs font-bold transition-colors ${
+              className={`relative rounded-full border px-2 py-2 text-xs font-bold transition-transform duration-75 active:scale-95 ${
                 active
                   ? "bg-primary text-primary-foreground border-primary shadow-sm"
                   : "bg-card text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
-              }`}
+              } ${isNavigating && active ? "opacity-90" : ""}`}
             >
               <span>{nombre.slice(0, 3)}</span>
               {tieneEv ? (

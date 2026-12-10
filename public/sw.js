@@ -1,10 +1,22 @@
-// Service Worker liviano de SIGFAF v1.0 (PWA instalable + respaldo de lectura offline básico RI5)
-const CACHE_NAME = "sigfaf-v2-static";
-const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/icons/icon.svg", "/icons/icon-192.png", "/icons/icon-512.png"];
+// Service Worker de alto rendimiento para SIGFAF v2 (PWA móvil instantánea)
+// - Cache-First inmutable para bundles JS/CSS/_next/static, fuentes e íconos (<5ms)
+// - Network-First limpio para páginas HTML dinámicas
+// - Nunca cachea llamadas /api/
+const STATIC_CACHE = "sigfaf-v3-static";
+const RUNTIME_CACHE = "sigfaf-v3-runtime";
+const PRECACHE_ASSETS = [
+  "/manifest.webmanifest",
+  "/icons/icon.svg",
+  "/icons/icon-192.png",
+  "/icons/icon-512.png"
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).catch(() => undefined)
+    caches
+      .open(STATIC_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_ASSETS))
+      .catch(() => undefined)
   );
   self.skipWaiting();
 });
@@ -12,7 +24,11 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE)
+          .map((k) => caches.delete(k))
+      )
     )
   );
   self.clients.claim();
@@ -22,17 +38,42 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.status === 200 && res.type === "basic") {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone)).catch(() => undefined);
-        }
-        return res;
+  // 1. Assets estáticos inmutables de Next.js (/ _next/static/) + íconos: Cache-First instantáneo
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname.startsWith("/icons/") ||
+    url.pathname === "/manifest.webmanifest"
+  ) {
+    event.respondWith(
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
+          if (res && res.status === 200) {
+            const clone = res.clone();
+            caches.open(STATIC_CACHE).then((c) => c.put(req, clone)).catch(() => undefined);
+          }
+          return res;
+        });
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match("/")))
-  );
+    );
+    return;
+  }
+
+  // 2. Navegación HTML / RSC: red primero con fallback silencioso a caché si se corta señal en el súper
+  if (req.mode === "navigate") {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === "basic") {
+            const clone = res.clone();
+            caches.open(RUNTIME_CACHE).then((c) => c.put(req, clone)).catch(() => undefined);
+          }
+          return res;
+        })
+        .catch(() => caches.match(req).then((c) => c || caches.match("/")))
+    );
+  }
 });

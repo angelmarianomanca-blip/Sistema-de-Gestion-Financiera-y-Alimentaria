@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import { eq } from "drizzle-orm";
@@ -97,9 +98,10 @@ export async function clearSessionCookie(): Promise<void> {
 
 /**
  * Resuelve la sesión verificando el usuario real en la BD en cada request (§10.3).
- * Si el usuario fue desactivado (activo === false) o cambió de rol, aplica al instante.
+ * Envuelto en React `cache()` para deduplicar la consulta a Turso entre layout.tsx y page.tsx
+ * dentro del mismo request sin comprometer la revocación instantánea.
  */
-export async function getCurrentUser(): Promise<AuthUser | null> {
+export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -124,7 +126,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   }
 
   return row;
-}
+});
 
 export async function requireCurrentUser(): Promise<AuthUser> {
   const user = await getCurrentUser();

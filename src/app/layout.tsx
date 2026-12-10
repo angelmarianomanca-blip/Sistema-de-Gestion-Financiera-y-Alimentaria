@@ -1,16 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono
+} from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/pwa-register";
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-editorial",
+  display: "swap"
+});
+
 const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sans",
   display: "swap"
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-mono",
   display: "swap"
 });
@@ -25,8 +38,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
-    title: "SIGFAF Familia"
+    statusBarStyle: "black-translucent",
+    title: "SIGFAF"
   },
   icons: {
     icon: [
@@ -38,7 +51,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c1110",
+  themeColor: "#0b120f",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -53,7 +66,7 @@ export default function RootLayout({
   return (
     <html
       lang="es-AR"
-      className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`}
+      className={`dark ${cormorant.variable} ${plusJakarta.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen font-sans antialiased bg-background text-foreground">

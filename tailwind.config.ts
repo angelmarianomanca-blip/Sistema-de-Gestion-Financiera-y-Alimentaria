@@ -12,6 +12,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ["var(--font-sans)", "Plus Jakarta Sans", "system-ui", "sans-serif"],
+        editorial: ["var(--font-editorial)", "Cormorant Garamond", "Georgia", "serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "monospace"]
       },
       colors: {

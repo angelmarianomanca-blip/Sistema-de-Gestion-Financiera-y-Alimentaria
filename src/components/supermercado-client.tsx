@@ -93,6 +93,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
   }, [data.productos]);
 
   const [query, setQuery] = React.useState("");
+  const deferredQuery = React.useDeferredValue(query);
   const [filtro, setFiltro] = React.useState<"todos" | "faltantes" | "carrito">("todos");
   const [cart, setCart] = React.useState<Record<number, CartEntry>>({});
 
@@ -195,7 +196,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
         : "bg-primary";
 
   const filtrados = React.useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = deferredQuery.trim().toLowerCase();
     return productosLocal.filter((p) => {
       if (filtro === "faltantes" && p.semaforo !== "rojo") return false;
       if (filtro === "carrito" && !cart[p.id]) return false;
@@ -209,7 +210,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
       }
       return true;
     });
-  }, [productosLocal, query, filtro, cart]);
+  }, [productosLocal, deferredQuery, filtro, cart]);
 
   const tarjetaObj = data.tarjetasActivas.find((t) => t.id === tarjetaId);
   const diaCompra = Number(fechaCompra.split("-")[2] || "1");
@@ -488,7 +489,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
       </div>
 
       {/* BARRA INFERIOR STICKY DEL CARRITO + VARIABLE DE MERCADERÍA EN VIVO (§8) */}
-      <div className="no-print fixed bottom-16 lg:bottom-0 left-0 lg:left-64 right-0 z-20 border-t-2 border-primary/30 bg-card/95 backdrop-blur px-4 py-3 shadow-lg">
+      <div className="no-print fixed bottom-[84px] lg:bottom-0 left-3 right-3 lg:left-64 lg:right-0 z-20 rounded-2xl lg:rounded-none border border-primary/35 lg:border-0 lg:border-t-2 bg-popover px-4 py-3 shadow-2xl">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1 flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">

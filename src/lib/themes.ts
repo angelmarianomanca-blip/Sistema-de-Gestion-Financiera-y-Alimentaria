@@ -18,51 +18,51 @@ export interface ThemePaletteOption {
 export const SIGFAF_THEMES: ThemePaletteOption[] = [
   {
     id: "bosque",
-    nombre: "Hogar Pino",
-    descripcion: "Verde pino y terracota sobre lino cálido (clásico)",
-    primaryHex: "#2d6a57",
-    warmHex: "#c2653c",
-    bgHex: "#faf7f2"
+    nombre: "Santuario Pino",
+    descripcion: "Bosque obsidiana, salvia y oro cobre bruñido (firma SIGFAF)",
+    primaryHex: "#4ea886",
+    warmHex: "#d69e54",
+    bgHex: "#0b120f"
   },
   {
     id: "oceano",
-    nombre: "Costa Azul",
-    descripcion: "Azul marino calmo y coral cálido sobre brisa clara",
-    primaryHex: "#1d5d7a",
-    warmHex: "#d96b43",
-    bgHex: "#f4f8fb"
+    nombre: "Costa Nórdica",
+    descripcion: "Pizarra petróleo y ámbar dorado de alta calma",
+    primaryHex: "#e0b063",
+    warmHex: "#5f949b",
+    bgHex: "#0e1517"
   },
   {
     id: "terracota",
-    nombre: "Otoño Cálido",
-    descripcion: "Terracota hogareño y verde salvia sobre arena",
-    primaryHex: "#b8522d",
-    warmHex: "#4a6b48",
-    bgHex: "#fbf7f2"
+    nombre: "Tierra y Cobre",
+    descripcion: "Obsidiana espresso y terracota cálido editorial",
+    primaryHex: "#d86928",
+    warmHex: "#e5a962",
+    bgHex: "#100d0a"
   },
   {
     id: "lavanda",
-    nombre: "Lavanda Suave",
-    descripcion: "Ciruela suave y durazno sobre marfil claro",
-    primaryHex: "#63468a",
-    warmHex: "#c86d51",
-    bgHex: "#faf8fc"
+    nombre: "Velvet Ciruela",
+    descripcion: "Ciruela nocturna suave y durazno dorado",
+    primaryHex: "#9b72cf",
+    warmHex: "#dc8a58",
+    bgHex: "#120d17"
   },
   {
     id: "oliva",
     nombre: "Jardín Oliva",
-    descripcion: "Verde oliva natural y miel tostada sobre pergamino",
-    primaryHex: "#4d6b3c",
-    warmHex: "#c47b2b",
-    bgHex: "#f8f8f2"
+    descripcion: "Madera oscura, hoja de olivo y miel tostada",
+    primaryHex: "#7db35d",
+    warmHex: "#d49446",
+    bgHex: "#15120e"
   },
   {
     id: "grafito",
-    nombre: "Grafito Clásico",
-    descripcion: "Pizarra elegante y ámbar sobre gris perla",
-    primaryHex: "#334155",
-    warmHex: "#c97a2b",
-    bgHex: "#f8fafc"
+    nombre: "Obsidiana Suiza",
+    descripcion: "Minimalismo negro puro y contraste blanco nítido",
+    primaryHex: "#fafafa",
+    warmHex: "#d99a4e",
+    bgHex: "#050608"
   }
 ];
 

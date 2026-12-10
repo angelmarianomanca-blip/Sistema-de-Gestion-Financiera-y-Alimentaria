@@ -1,12 +1,15 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
+/**
+ * Tarjeta editorial sólida de alto rendimiento (sin backdrop-blur pesado por tarjeta -> 60fps en celular).
+ */
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        "min-w-0 max-w-full rounded-2xl border border-border/80 bg-card/80 backdrop-blur-xl text-card-foreground shadow-sm dark:shadow-[0_14px_40px_rgba(0,0,0,0.45)] transition-colors",
+        "min-w-0 max-w-full rounded-2xl border border-border/80 bg-card text-card-foreground shadow-[0_6px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.34)] dark:border-white/[0.09]",
         className
       )}
       {...props}
@@ -19,7 +22,7 @@ const CardHeader = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("flex flex-col space-y-1 p-5", className)} {...props} />
+  <div ref={ref} className={cn("flex flex-col space-y-1 p-4 sm:p-5", className)} {...props} />
 ));
 CardHeader.displayName = "CardHeader";
 
@@ -39,7 +42,7 @@ const CardDescription = React.forwardRef<
   HTMLParagraphElement,
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, ...props }, ref) => (
-  <p ref={ref} className={cn("text-xs text-muted-foreground", className)} {...props} />
+  <p ref={ref} className={cn("text-xs text-muted-foreground leading-relaxed", className)} {...props} />
 ));
 CardDescription.displayName = "CardDescription";
 
@@ -47,7 +50,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-5 pt-0", className)} {...props} />
+  <div ref={ref} className={cn("p-4 sm:p-5 pt-0", className)} {...props} />
 ));
 CardContent.displayName = "CardContent";
 

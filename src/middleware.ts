@@ -18,6 +18,7 @@ export async function middleware(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
+    pathname.startsWith("/images") ||
     pathname === "/favicon.ico" ||
     PUBLIC_PATHS.some((p) => pathname === p)
   ) {
@@ -56,5 +57,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|sw.js).*)"]
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icons/|images/|sw.js).*)"]
 };

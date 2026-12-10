@@ -18,11 +18,11 @@ export interface ThemePaletteOption {
 export const SIGFAF_THEMES: ThemePaletteOption[] = [
   {
     id: "bosque",
-    nombre: "Santuario Pino",
-    descripcion: "Bosque obsidiana, salvia y oro cobre bruñido (firma SIGFAF)",
-    primaryHex: "#4ea886",
-    warmHex: "#d69e54",
-    bgHex: "#0b120f"
+    nombre: "Bóveda Esmeralda",
+    descripcion: "Esmeralda nocturno profundo y oro champán (firma SIGFAF)",
+    primaryHex: "#1e9e76",
+    warmHex: "#dfb162",
+    bgHex: "#07100e"
   },
   {
     id: "oceano",

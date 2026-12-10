@@ -2,8 +2,8 @@
 // - Cache-First inmutable para bundles JS/CSS/_next/static, fuentes e íconos (<5ms)
 // - Network-First limpio para páginas HTML dinámicas
 // - Nunca cachea llamadas /api/
-const STATIC_CACHE = "sigfaf-v3-static";
-const RUNTIME_CACHE = "sigfaf-v3-runtime";
+const STATIC_CACHE = "sigfaf-v4-static";
+const RUNTIME_CACHE = "sigfaf-v4-runtime";
 const PRECACHE_ASSETS = [
   "/manifest.webmanifest",
   "/icons/icon.svg",
@@ -41,10 +41,11 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // 1. Assets estáticos inmutables de Next.js (/ _next/static/) + íconos: Cache-First instantáneo
+  // 1. Assets estáticos inmutables de Next.js (/ _next/static/), escenas e íconos: Cache-First instantáneo
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname.startsWith("/icons/") ||
+    url.pathname.startsWith("/images/") ||
     url.pathname === "/manifest.webmanifest"
   ) {
     event.respondWith(

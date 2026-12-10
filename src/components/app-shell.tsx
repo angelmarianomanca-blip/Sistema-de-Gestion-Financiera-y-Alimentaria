@@ -22,7 +22,8 @@ import {
   LogOut,
   Smartphone,
   Palette,
-  Check
+  Check,
+  Plus
 } from "lucide-react";
 import type { AuthUser } from "@/lib/session";
 import {
@@ -228,8 +229,9 @@ export function AppShell({
               <div className="font-editorial text-xl leading-none text-foreground truncate">
                 {nombreHogar}
               </div>
-              <div className="eyebrow-mono text-muted-foreground mt-1 truncate">
-                SIGFAF · {periodoActual}
+              <div className="eyebrow-mono text-muted-foreground mt-1 truncate flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-primary shrink-0" />
+                <span>SIGFAF · {periodoActual}</span>
               </div>
             </div>
           </Link>
@@ -255,7 +257,7 @@ export function AppShell({
                         className={cn(
                           "flex items-center justify-between rounded-full px-3.5 py-2.5 text-xs font-semibold tracking-wide transition-[transform,background-color,color] duration-75 active:scale-[0.98]",
                           active
-                            ? "bg-primary text-primary-foreground shadow-sm"
+                            ? "bg-primary text-primary-foreground shadow-lg shadow-primary/20"
                             : "text-muted-foreground hover:bg-secondary hover:text-foreground"
                         )}
                       >
@@ -274,6 +276,8 @@ export function AppShell({
                           >
                             {faltantesCount}
                           </span>
+                        ) : active ? (
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary-foreground/90 shrink-0" />
                         ) : null}
                       </Link>
                     );
@@ -282,6 +286,27 @@ export function AppShell({
               );
             })}
           </nav>
+
+          {/* Acción rápida punteada estilo Santuario */}
+          <div className="pt-1">
+            <Link
+              href={user.rol === "integrante" ? "/supermercado" : "/finanzas?tab=varios"}
+              prefetch={true}
+              onClick={() =>
+                onNavTap(
+                  user.rol === "integrante" ? "/supermercado" : "/finanzas"
+                )
+              }
+              className="w-full flex items-center justify-center gap-2 rounded-2xl border border-dashed border-warm/45 bg-warm/[0.06] hover:bg-warm/[0.13] px-3.5 py-2.5 text-xs font-semibold text-warm transition-colors active:scale-[0.98]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>
+                {user.rol === "integrante"
+                  ? "Abrir Modo Súper"
+                  : "Registrar gasto"}
+              </span>
+            </Link>
+          </div>
         </div>
 
         <div className="border-t border-border/80 p-4">

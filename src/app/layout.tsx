@@ -10,6 +10,7 @@ import { PwaRegister } from "@/components/pwa-register";
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
   variable: "--font-editorial",
   display: "swap"
 });
@@ -51,7 +52,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b120f",
+  themeColor: "#07100e",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

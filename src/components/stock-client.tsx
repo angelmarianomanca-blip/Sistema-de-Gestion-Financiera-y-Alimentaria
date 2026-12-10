@@ -148,6 +148,45 @@ export function StockClient({
     router.refresh();
   }
 
+  async function handleSumarRapido(p: ProductoDTO) {
+    const prevSnapshot = localProductos;
+    const nextExistencia = p.existencia + 1;
+    const nextSem = getStockSemaforo(nextExistencia, p.stockMinimo);
+
+    // Actualización optimista 0ms al tocar "+"
+    setLocalProductos((prev) =>
+      prev.map((item) =>
+        item.id === p.id
+          ? {
+              ...item,
+              existencia: nextExistencia,
+              semaforo: nextSem.estado,
+              semaforoLabel: nextSem.label
+            }
+          : item
+      )
+    );
+    setBusyId(p.id);
+    setFeedback(null);
+
+    const res = await movimientoStockAction(p.id, {
+      tipo: "ajuste_alacena",
+      nuevaExistenciaReal: nextExistencia,
+      motivo: "Reposición rápida en alacena (+1)"
+    });
+    setBusyId(null);
+    if (!res.ok) {
+      setLocalProductos(prevSnapshot);
+      setFeedback({ type: "err", text: res.error.message });
+      return;
+    }
+    setFeedback({
+      type: "ok",
+      text: `Se sumó 1 unidad a ${p.nombre}. Existencia actual: ${res.data.existenciaResultante}.`
+    });
+    router.refresh();
+  }
+
   function openAjuste(p: ProductoDTO) {
     setModalError(null);
     setAjusteTarget(p);
@@ -379,18 +418,31 @@ export function StockClient({
                       </p>
                     </div>
 
-                    {/* Botón táctil 44x44 px Ajuste Rápido de Alacena (solo admin / cogestor) */}
+                    {/* Botón táctil 44x44 px sumar +1 directo (solo admin / cogestor) */}
                     {puedeGestionarCatalogo ? (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => openAjuste(p)}
-                        className="h-11 w-11 p-0 rounded-xl"
-                        title="Ajuste Rápido de Alacena (sin impacto financiero)"
-                        aria-label={`Ajuste rápido de ${p.nombre}`}
-                      >
-                        <SlidersHorizontal className="h-4 w-4" />
-                      </Button>
+                      <>
+                        <Button
+                          type="button"
+                          variant="default"
+                          disabled={isBusy}
+                          onClick={() => void handleSumarRapido(p)}
+                          className="h-11 w-11 p-0 rounded-xl"
+                          title="Sumar 1 unidad (ajuste rápido sin impacto financiero)"
+                          aria-label={`Sumar 1 unidad a ${p.nombre}`}
+                        >
+                          <Plus className="h-5 w-5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => openAjuste(p)}
+                          className="h-11 w-10 p-0 rounded-xl"
+                          title="Ajuste manual de alacena (sin impacto financiero)"
+                          aria-label={`Ajuste manual de ${p.nombre}`}
+                        >
+                          <SlidersHorizontal className="h-4 w-4" />
+                        </Button>
+                      </>
                     ) : null}
                   </div>
                 </CardContent>

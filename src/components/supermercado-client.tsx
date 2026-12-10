@@ -96,6 +96,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
   const [query, setQuery] = React.useState("");
   const deferredQuery = React.useDeferredValue(query);
   const [filtro, setFiltro] = React.useState<"todos" | "faltantes" | "carrito">("todos");
+  const [catFiltro, setCatFiltro] = React.useState<number | "all">("all");
   const [cart, setCart] = React.useState<Record<number, CartEntry>>({});
 
   // Modal checkout
@@ -201,6 +202,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
     return productosLocal.filter((p) => {
       if (filtro === "faltantes" && p.semaforo !== "rojo") return false;
       if (filtro === "carrito" && !cart[p.id]) return false;
+      if (catFiltro !== "all" && p.categoriaId !== catFiltro) return false;
       if (
         q &&
         !p.nombre.toLowerCase().includes(q) &&
@@ -211,7 +213,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
       }
       return true;
     });
-  }, [productosLocal, deferredQuery, filtro, cart]);
+  }, [productosLocal, deferredQuery, filtro, catFiltro, cart]);
 
   const tarjetaObj = data.tarjetasActivas.find((t) => t.id === tarjetaId);
   const diaCompra = Number(fechaCompra.split("-")[2] || "1");
@@ -415,6 +417,51 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
             </Button>
           ))}
         </div>
+      </div>
+
+      {/* FILTROS RÁPIDOS POR CATEGORÍA (chips con miniatura, scroll horizontal táctil) */}
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar -mx-1 px-1">
+        <button
+          type="button"
+          onClick={() => setCatFiltro("all")}
+          className={`shrink-0 inline-flex items-center rounded-full px-4 h-9 text-xs font-bold border transition-all active:scale-95 ${
+            catFiltro === "all"
+              ? "bg-primary text-primary-foreground border-primary shadow-sm"
+              : "bg-card text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
+          }`}
+        >
+          Todas ({productosLocal.length})
+        </button>
+        {data.categorias.map((c) => {
+          const count = productosLocal.filter((p) => p.categoriaId === c.id).length;
+          if (count === 0) return null;
+          const media = getMercaderiaMedia(c.nombre, c.nombre);
+          const active = catFiltro === c.id;
+          return (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setCatFiltro(active ? "all" : c.id)}
+              className={`shrink-0 inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 h-9 text-xs font-bold border transition-all active:scale-95 ${
+                active
+                  ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                  : "bg-card text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={media.src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-6 w-6 rounded-full object-cover border border-white/20 shrink-0"
+              />
+              <span>
+                {c.nombre} ({count})
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* LISTA DE PRODUCTOS TÁCTIL CON FOTOS DE MERCADERÍA */}

@@ -8,8 +8,6 @@ import {
   ArrowDown,
   Play,
   Square,
-  Volume2,
-  VolumeX,
   Smartphone,
   ShieldCheck,
   AlertCircle,
@@ -330,11 +328,6 @@ export function LoginForm() {
   const [moviePlaying, setMoviePlaying] = React.useState(false);
   const movieRafRef = React.useRef<number | null>(null);
 
-  // Audio Ambiental ("• Sala" — ruido marrón cálido filtrado a 340 Hz)
-  const [soundOn, setSoundOn] = React.useState(false);
-  const audioCtxRef = React.useRef<AudioContext | null>(null);
-  const gainNodeRef = React.useRef<GainNode | null>(null);
-
   // Simulador interactivo sincronizado con Stop 03
   const [skinId, setSkinId] = React.useState<DemoSkinId>("esmeralda");
   const [opticalFocus, setOpticalFocus] = React.useState(true);
@@ -374,13 +367,10 @@ export function LoginForm() {
     };
   }, [loginOpen]);
 
-  // Limpiar audio ambiental y Modo Película al desmontar
+  // Limpiar Modo Película al desmontar
   React.useEffect(() => {
     return () => {
       if (movieRafRef.current) window.cancelAnimationFrame(movieRafRef.current);
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close().catch(() => {});
-      }
     };
   }, []);
 
@@ -540,69 +530,6 @@ export function LoginForm() {
     }
   }
 
-  function toggleAmbientSound() {
-    if (soundOn) {
-      if (gainNodeRef.current && audioCtxRef.current) {
-        gainNodeRef.current.gain.setTargetAtTime(
-          0.0001,
-          audioCtxRef.current.currentTime,
-          0.2
-        );
-      }
-      setSoundOn(false);
-      return;
-    }
-
-    try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext: typeof AudioContext })
-          .webkitAudioContext;
-      if (!audioCtxRef.current) {
-        const ctx = new AudioCtx();
-        const bufferSize = ctx.sampleRate * 3;
-        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-        const output = buffer.getChannelData(0);
-        let lastOut = 0.0;
-        for (let i = 0; i < bufferSize; i++) {
-          const white = Math.random() * 2 - 1;
-          output[i] = (lastOut + 0.02 * white) / 1.02;
-          lastOut = output[i];
-          output[i] *= 2.4;
-        }
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.loop = true;
-
-        const filter = ctx.createBiquadFilter();
-        filter.type = "lowpass";
-        filter.frequency.value = 340;
-
-        const gain = ctx.createGain();
-        gain.gain.value = 0.0001;
-
-        source.connect(filter);
-        filter.connect(gain);
-        gain.connect(ctx.destination);
-        source.start();
-
-        audioCtxRef.current = ctx;
-        gainNodeRef.current = gain;
-      }
-
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") {
-        void ctx.resume();
-      }
-      if (gainNodeRef.current) {
-        gainNodeRef.current.gain.setTargetAtTime(0.065, ctx.currentTime, 0.35);
-      }
-      setSoundOn(true);
-    } catch {
-      setSoundOn(false);
-    }
-  }
-
   async function handleInstall() {
     if (deferredPrompt) {
       await deferredPrompt.prompt();
@@ -712,7 +639,7 @@ export function LoginForm() {
             </button>
           </div>
 
-          {/* Píldora Derecha: App PWA + Audio • Sala + Ingresar */}
+          {/* Píldora Derecha: App PWA + Ingresar */}
           <div className="pointer-events-auto arko-pill rounded-full px-2 py-1.5 flex items-center gap-1.5">
             <button
               type="button"
@@ -722,29 +649,6 @@ export function LoginForm() {
             >
               <Smartphone className="h-3.5 w-3.5 text-[#DFB162]" />
               <span>App</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleAmbientSound}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors active:scale-95 ${
-                soundOn
-                  ? "bg-[#DFB162]/18 text-[#DFB162]"
-                  : "text-[#9FB4AC] hover:text-white hover:bg-white/[0.08]"
-              }`}
-              title="Ambiente sonoro suave de sala"
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  soundOn ? "bg-[#DFB162] animate-pulse" : "bg-[#9FB4AC]/60"
-                }`}
-              />
-              {soundOn ? (
-                <Volume2 className="h-3.5 w-3.5" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5" />
-              )}
-              <span>Sala</span>
             </button>
 
             <button
@@ -869,30 +773,16 @@ export function LoginForm() {
             className="space-y-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileDrawerOpen(false);
-                  void handleInstall();
-                }}
-                className="h-11 rounded-full border border-white/15 bg-white/[0.05] text-xs font-semibold flex items-center justify-center gap-2"
-              >
-                <Smartphone className="h-4 w-4 text-[#DFB162]" /> App Celular
-              </button>
-              <button
-                type="button"
-                onClick={toggleAmbientSound}
-                className="h-11 rounded-full border border-white/15 bg-white/[0.05] text-xs font-semibold flex items-center justify-center gap-2"
-              >
-                {soundOn ? (
-                  <Volume2 className="h-4 w-4 text-[#DFB162]" />
-                ) : (
-                  <VolumeX className="h-4 w-4 text-[#9FB4AC]" />
-                )}
-                {soundOn ? "Sala Activa" : "Audio Sala"}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileDrawerOpen(false);
+                void handleInstall();
+              }}
+              className="w-full h-11 rounded-full border border-white/15 bg-white/[0.05] text-xs font-semibold flex items-center justify-center gap-2"
+            >
+              <Smartphone className="h-4 w-4 text-[#DFB162]" /> App Celular
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -1621,19 +1511,6 @@ export function LoginForm() {
                   className="rounded-full bg-[#1E9E76] hover:bg-[#24B487] text-white px-4 h-8 text-[11px] font-bold tracking-wide inline-flex items-center gap-1.5 transition-all active:scale-95"
                 >
                   Entrar a mi hogar <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleAmbientSound}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-2.5 h-8 text-[11px] text-[#9FB4AC] hover:text-white hover:bg-white/10"
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      soundOn ? "bg-[#DFB162]" : "bg-white/35"
-                    }`}
-                  />
-                  <span>Sala</span>
                 </button>
               </div>
             </div>

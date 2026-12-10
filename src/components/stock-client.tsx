@@ -20,6 +20,7 @@ import {
   movimientoStockAction
 } from "@/actions/sigfaf.actions";
 import { formatARS, getStockSemaforo } from "@/lib/format";
+import { getMercaderiaMedia, MODULE_BANNERS } from "@/lib/mercaderia-media";
 import type { ProductoDTO } from "@/services/productos.service";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -253,6 +254,9 @@ export function StockClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.alacena.src}
+        imageAlt={MODULE_BANNERS.alacena.alt}
+        eyebrow="ALACENA FAMILIAR · CONTROL POR UNIDADES"
         title="Alacena y Stock Familiar"
         description="Registrá consumos diarios con un toque o realizá ajustes físicos sin afectar las finanzas del mes."
         badge={
@@ -269,7 +273,7 @@ export function StockClient({
             </Button>
             {puedeGestionarCatalogo ? (
               <>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="bg-black/35 border-white/20 text-[#F1F5F2] hover:bg-white/15">
                   <Link href="/stock/categorias">
                     <Tag className="h-4 w-4" /> Categorías
                   </Link>
@@ -322,33 +326,46 @@ export function StockClient({
           </Button>
         </div>
 
-        {/* CHIPS SCROLLABLES DE CATEGORÍA */}
-        <div className="flex gap-2 overflow-x-auto pb-1">
+        {/* CHIPS VISUALES SCROLLABLES DE CATEGORÍA CON MINIATURA */}
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             type="button"
             onClick={() => setCatId("all")}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-2 rounded-full pl-3.5 pr-4 py-1.5 text-xs font-bold border transition-all active:scale-95 ${
               catId === "all"
-                ? "bg-primary text-primary-foreground border-primary"
-                : "bg-card text-muted-foreground border-border hover:bg-secondary"
+                ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                : "bg-card text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
             }`}
           >
-            Todas ({productos.length})
+            <span>Todas ({localProductos.length})</span>
           </button>
-          {categorias.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setCatId(c.id)}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold border transition-colors ${
-                catId === c.id
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card text-muted-foreground border-border hover:bg-secondary"
-              }`}
-            >
-              {c.nombre} ({c.cantidadProductosActivos})
-            </button>
-          ))}
+          {categorias.map((c) => {
+            const catMedia = getMercaderiaMedia(c.nombre, c.nombre);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setCatId(c.id)}
+                className={`shrink-0 inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1 text-xs font-bold border transition-all active:scale-95 ${
+                  catId === c.id
+                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    : "bg-card text-muted-foreground border-border hover:bg-secondary hover:text-foreground"
+                }`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={catMedia.src}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className="h-6 w-6 rounded-full object-cover border border-white/20 shrink-0"
+                />
+                <span>
+                  {c.nombre} ({c.cantidadProductosActivos})
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -360,7 +377,7 @@ export function StockClient({
           description="Probá limpiar la búsqueda o cambiar la categoría seleccionada."
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {filtrados.map((p) => {
             const tone =
               p.semaforo === "rojo"
@@ -369,33 +386,58 @@ export function StockClient({
                   ? "amber"
                   : "green";
             const isBusy = busyId === p.id;
+            const media = getMercaderiaMedia(p.nombre, p.categoriaNombre);
             return (
-              <Card key={p.id} className="overflow-hidden">
-                <CardContent className="p-4 flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Link
-                        href={`/stock/${p.id}`}
-                        className="font-bold text-sm text-foreground hover:text-primary hover:underline truncate"
-                      >
-                        {p.nombre}
-                      </Link>
-                      <StatusBadge tone={tone} className="text-[10px]">
-                        {p.semaforoLabel}
-                      </StatusBadge>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                      <span className="font-mono">{p.codigo}</span>
-                      <span>·</span>
-                      <span>{p.categoriaNombre}</span>
-                      <span>·</span>
-                      <span className="tabular-money">
-                        Último: {formatARS(p.ultimoPrecio)}
-                      </span>
+              <Card key={p.id} className="overflow-hidden group hover:border-primary/40 transition-colors">
+                <CardContent className="p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <Link
+                      href={`/stock/${p.id}`}
+                      className="relative h-16 w-16 sm:h-[70px] sm:w-[82px] shrink-0 rounded-2xl overflow-hidden border border-border/80 bg-secondary"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={media.src}
+                        alt={p.nombre}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                      <span
+                        className={`absolute top-1.5 left-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-black/60 ${
+                          p.semaforo === "rojo"
+                            ? "bg-red-500"
+                            : p.semaforo === "amarillo"
+                              ? "bg-amber-400"
+                              : "bg-emerald-400"
+                        }`}
+                      />
+                    </Link>
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Link
+                          href={`/stock/${p.id}`}
+                          className="font-bold text-sm text-foreground hover:text-primary hover:underline truncate"
+                        >
+                          {p.nombre}
+                        </Link>
+                        <StatusBadge tone={tone} className="text-[10px]">
+                          {p.semaforoLabel}
+                        </StatusBadge>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="font-mono text-[11px]">{p.codigo}</span>
+                        <span>·</span>
+                        <span className="truncate">{p.categoriaNombre}</span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground tabular-money">
+                        Último: <strong className="text-foreground/90">{formatARS(p.ultimoPrecio)}</strong>
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {/* Botón táctil 44x44 px consumo -1 */}
                     <Button
                       type="button"
@@ -409,7 +451,7 @@ export function StockClient({
                       <Minus className="h-5 w-5" />
                     </Button>
 
-                    <div className="min-w-[54px] text-center">
+                    <div className="min-w-[46px] text-center">
                       <p className="text-lg font-extrabold tabular-money leading-none">
                         {p.existencia}
                       </p>
@@ -436,7 +478,7 @@ export function StockClient({
                           type="button"
                           variant="secondary"
                           onClick={() => openAjuste(p)}
-                          className="h-11 w-10 p-0 rounded-xl"
+                          className="h-11 w-9 sm:w-10 p-0 rounded-xl"
                           title="Ajuste manual de alacena (sin impacto financiero)"
                           aria-label={`Ajuste manual de ${p.nombre}`}
                         >

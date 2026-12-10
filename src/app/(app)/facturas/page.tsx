@@ -8,6 +8,7 @@ import {
   Clock
 } from "lucide-react";
 import { formatARS, formatDateAR, formatPeriodoLabel } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { requireCurrentUser } from "@/lib/session";
 import { listarFacturas } from "@/services/facturas.service";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,9 @@ export default async function FacturasPage() {
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.facturas.src}
+        imageAlt={MODULE_BANNERS.facturas.alt}
+        eyebrow="COMPROBANTES MENSUALES · ARCHIVO PDF A4"
         title="Facturas Mensuales Familiares"
         description="Comprobantes mensuales congelados con descarga en PDF (CR-01), seguimiento aislado de Variable de Mercadería y cierre de sobrantes o excesos."
         actions={

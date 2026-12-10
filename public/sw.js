@@ -2,8 +2,8 @@
 // - Cache-First inmutable para bundles JS/CSS/_next/static, fuentes e íconos (<5ms)
 // - Network-First limpio para páginas HTML dinámicas
 // - Nunca cachea llamadas /api/
-const STATIC_CACHE = "sigfaf-v4-static";
-const RUNTIME_CACHE = "sigfaf-v4-runtime";
+const STATIC_CACHE = "sigfaf-v5-static";
+const RUNTIME_CACHE = "sigfaf-v5-runtime";
 const PRECACHE_ASSETS = [
   "/manifest.webmanifest",
   "/icons/icon.svg",

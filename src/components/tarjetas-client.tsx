@@ -21,6 +21,7 @@ import {
   eliminarTarjetaAction
 } from "@/actions/sigfaf.actions";
 import { formatARS } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -187,10 +188,13 @@ export function TarjetasClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.tarjetas.src}
+        imageAlt={MODULE_BANNERS.tarjetas.alt}
+        eyebrow={`RESÚMENES Y CUOTAS · CORTE DÍA 28`}
         title="Tarjetas de Crédito"
-        description={`Resúmenes del período ${periodoActual} y proyección automática de cuotas.`}
+        description={`Resúmenes del período ${periodoActual} y proyección automática de cuotas con o sin interés.`}
         badge={
-          <StatusBadge tone="teal" className="tabular-money">
+          <StatusBadge tone="teal" className="tabular-money bg-black/55 border-[#1E9E76]/50 text-[#86EFCE]">
             Total resúmenes {periodoActual}: {formatARS(totalResumenMes)}
           </StatusBadge>
         }
@@ -271,30 +275,44 @@ export function TarjetasClient({
       ) : (
         <Grid cols={2}>
           {tarjetas.map((t) => (
-            <Card key={t.id} className={!t.activa ? "opacity-65" : undefined}>
-              <CardHeader className="pb-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
+            <Card key={t.id} className={`overflow-hidden rounded-3xl ${!t.activa ? "opacity-65" : ""}`}>
+              {/* Cabecera metálica editorial estilo tarjeta privada */}
+              <div className="relative overflow-hidden bg-gradient-to-br from-[#0E241E] via-[#0B1715] to-[#1A1610] p-5 text-[#F1F5F2] border-b border-white/10">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-[#DFB162]/15"
+                />
+                <div className="relative z-10 flex items-start justify-between gap-2">
+                  <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <CardTitle>{t.nombre}</CardTitle>
-                      <StatusBadge tone={t.activa ? "green" : "neutral"}>
+                      <span className="eyebrow-mono text-[#DFB162]">{t.marca}</span>
+                      <StatusBadge tone={t.activa ? "green" : "neutral"} className="text-[10px]">
                         {t.activa ? "Activa" : "Inactiva"}
                       </StatusBadge>
                     </div>
-                    <CardDescription className="mt-1">
-                      {t.marca} {t.ultimos4 ? `· terminada en •••• ${t.ultimos4}` : ""} · Cierre día {t.diaCierre} · Vence día {t.diaVencimiento}
-                    </CardDescription>
+                    <h3 className="font-editorial text-2xl sm:text-3xl font-normal leading-tight text-[#F1F5F2]">
+                      {t.nombre}
+                    </h3>
                   </div>
-                  <CreditCard className="h-5 w-5 text-primary shrink-0" />
+                  {/* Chip metálico oro champán */}
+                  <div className="h-7 w-10 rounded-md border border-[#DFB162]/55 bg-gradient-to-br from-[#DFB162]/40 to-[#DFB162]/10 flex items-center justify-center shrink-0">
+                    <CreditCard className="h-4 w-4 text-[#DFB162]" />
+                  </div>
                 </div>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-3 rounded-xl bg-secondary/50 p-3">
+                <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#CAD7D2] font-mono">
+                  <span>{t.ultimos4 ? `•••• •••• •••• ${t.ultimos4}` : "Alias familiar privado"}</span>
+                  <span className="text-[11px] text-[#9FB4AC]">
+                    Cierre día {t.diaCierre} · Vence día {t.diaVencimiento}
+                  </span>
+                </div>
+              </div>
+              <CardContent className="p-5 space-y-4">
+                <div className="grid grid-cols-2 gap-3 rounded-2xl bg-secondary/50 p-3.5">
                   <div>
-                    <p className="text-[11px] text-muted-foreground font-semibold">
+                    <p className="eyebrow-mono text-muted-foreground">
                       Resumen {t.periodoResumen}
                     </p>
-                    <p className="text-lg font-extrabold tabular-money text-foreground">
+                    <p className="font-editorial text-2xl sm:text-3xl tabular-money text-foreground mt-0.5">
                       {formatARS(t.totalResumenActual)}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
@@ -302,10 +320,10 @@ export function TarjetasClient({
                     </p>
                   </div>
                   <div className="border-l border-border pl-3">
-                    <p className="text-[11px] text-muted-foreground font-semibold">
+                    <p className="eyebrow-mono text-muted-foreground">
                       Proyección {t.periodoProximo}
                     </p>
-                    <p className="text-lg font-extrabold tabular-money text-warm">
+                    <p className="font-editorial text-2xl sm:text-3xl tabular-money text-warm mt-0.5">
                       {formatARS(t.totalResumenProximo)}
                     </p>
                     <p className="text-[11px] text-muted-foreground">

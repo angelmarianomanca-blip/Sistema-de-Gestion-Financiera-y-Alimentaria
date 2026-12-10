@@ -69,18 +69,104 @@ export function PageHeader({
   title,
   description,
   badge,
-  actions
+  actions,
+  image,
+  imageAlt,
+  eyebrow,
+  footer,
+  noPrintBanner = false
 }: {
   title: string;
   description?: string;
   badge?: React.ReactNode;
   actions?: React.ReactNode;
+  image?: string;
+  imageAlt?: string;
+  eyebrow?: string;
+  footer?: React.ReactNode;
+  noPrintBanner?: boolean;
 }) {
+  if (image) {
+    return (
+      <section
+        className={cn(
+          "relative overflow-hidden rounded-3xl border border-white/[0.1] bg-[#0B1614] text-[#F1F5F2] shadow-[0_20px_50px_-24px_rgba(0,0,0,0.68)]",
+          noPrintBanner && "no-print"
+        )}
+      >
+        {/* Fotografía atmosférica de fondo */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={image}
+          alt={imageAlt ?? title}
+          loading="eager"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+        {/* Velo editorial esmeralda nocturno para contraste nítido en Claro y Oscuro */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-[#07100E]/92 via-[#07100E]/74 to-[#07100E]/38"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-[#07100E]/90 via-transparent to-[#07100E]/35"
+        />
+
+        <div className="relative z-10 p-5 sm:p-7 space-y-4">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="space-y-2 min-w-0">
+              {eyebrow || badge ? (
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {eyebrow ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-px w-6 bg-[#DFB162]" />
+                      <span className="eyebrow-mono text-[#DFB162]">
+                        {eyebrow}
+                      </span>
+                    </span>
+                  ) : null}
+                  {badge}
+                </div>
+              ) : null}
+
+              <h1 className="font-editorial text-3xl sm:text-[42px] font-normal tracking-[-0.012em] leading-[1.03] text-[#F1F5F2] drop-shadow-[0_6px_22px_rgba(0,0,0,0.45)]">
+                {title}
+              </h1>
+
+              {description ? (
+                <p className="text-xs sm:text-sm text-[#CAD7D2] max-w-2xl leading-relaxed">
+                  {description}
+                </p>
+              ) : null}
+            </div>
+
+            {actions ? (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {actions}
+              </div>
+            ) : null}
+          </div>
+
+          {footer ? (
+            <div className="pt-3 border-t border-white/12">{footer}</div>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 pb-1 border-b border-border/60">
       <div className="space-y-1.5 pb-2">
+        {eyebrow ? (
+          <div className="flex items-center gap-2">
+            <span className="h-px w-5 bg-warm" />
+            <span className="eyebrow-mono text-warm">{eyebrow}</span>
+          </div>
+        ) : null}
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="font-editorial text-3xl sm:text-4xl font-medium tracking-[-0.01em] leading-[1.04] text-foreground">
+          <h1 className="font-editorial text-3xl sm:text-4xl font-normal tracking-[-0.01em] leading-[1.04] text-foreground">
             {title}
           </h1>
           {badge}

@@ -18,6 +18,7 @@ import {
   movimientoStockAction
 } from "@/actions/sigfaf.actions";
 import { formatARS, formatDateTimeAR } from "@/lib/format";
+import { getMercaderiaMedia } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -187,6 +188,7 @@ export function ProductoDetalleClient({
   }
 
   const totalPages = Math.max(1, Math.ceil(movimientos.total / movimientos.pageSize));
+  const media = getMercaderiaMedia(producto.nombre, producto.categoriaNombre);
 
   return (
     <Stack gap="lg">
@@ -199,14 +201,18 @@ export function ProductoDetalleClient({
       </div>
 
       <PageHeader
+        image={media.src}
+        imageAlt={producto.nombre}
+        eyebrow={`FICHA DE MERCADERÍA · ${producto.codigo}`}
         title={producto.nombre}
-        description={`Código ${producto.codigo} · Categoría ${producto.categoriaNombre} · ${producto.habitualSuper ? "Habitual de Súper" : "Ocasional"}`}
+        description={`Categoría ${producto.categoriaNombre} · ${producto.habitualSuper ? "Habitual de Súper" : "Ocasional"}`}
         badge={<StatusBadge tone={semTone}>{producto.semaforoLabel}</StatusBadge>}
         actions={
           <>
             <Button
               variant="outline"
               size="sm"
+              className="bg-black/35 border-white/20 text-[#F1F5F2] hover:bg-white/15"
               disabled={busy || producto.existencia <= 0}
               onClick={() => void descontarUno()}
             >
@@ -215,7 +221,7 @@ export function ProductoDetalleClient({
             {puedeEditar ? (
               <>
                 <Button
-                  variant="secondary"
+                  variant="warm"
                   size="sm"
                   onClick={() => {
                     setNuevaExistencia(producto.existencia);
@@ -230,6 +236,7 @@ export function ProductoDetalleClient({
                 <Button
                   size="sm"
                   variant="outline"
+                  className="bg-black/35 border-white/20 text-[#F1F5F2] hover:bg-white/15"
                   disabled={busy}
                   onClick={() => void toggleActivo()}
                 >
@@ -260,26 +267,26 @@ export function ProductoDetalleClient({
       ) : null}
 
       <Grid cols={3}>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Existencia actual</CardDescription>
-            <CardTitle className="text-3xl tabular-money">
+            <span className="eyebrow-mono text-muted-foreground">01 · Existencia actual</span>
+            <CardTitle className="font-editorial text-4xl font-normal tabular-money pt-1">
               {producto.existencia} u.
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Stock mínimo (dispara alerta roja)</CardDescription>
-            <CardTitle className="text-3xl tabular-money">
+            <span className="eyebrow-mono text-muted-foreground">02 · Stock mínimo</span>
+            <CardTitle className="font-editorial text-4xl font-normal tabular-money text-warm pt-1">
               {producto.stockMinimo} u.
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Último precio pagado (referencia)</CardDescription>
-            <CardTitle className="text-3xl tabular-money text-primary">
+            <span className="eyebrow-mono text-muted-foreground">03 · Último precio ref.</span>
+            <CardTitle className="font-editorial text-4xl font-normal tabular-money text-primary pt-1">
               {formatARS(producto.ultimoPrecio)}
             </CardTitle>
           </CardHeader>

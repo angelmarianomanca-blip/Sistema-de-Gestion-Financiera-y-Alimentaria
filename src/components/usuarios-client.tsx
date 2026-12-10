@@ -21,6 +21,7 @@ import {
   resetPasswordUsuarioAction
 } from "@/actions/sigfaf.actions";
 import type { UsuarioDTO } from "@/services/usuarios.service";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -226,6 +227,9 @@ export function UsuariosClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.familia.src}
+        imageAlt={MODULE_BANNERS.familia.alt}
+        eyebrow="INTEGRANTES Y ROLES · CONFIGURACIÓN DEL HOGAR"
         title="Familia, Usuarios y Configuración"
         description="Administrá los integrantes del hogar, sus roles de acceso y los parámetros globales de la casa."
         actions={

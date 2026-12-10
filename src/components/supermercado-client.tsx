@@ -26,6 +26,7 @@ import {
   formatARSCompact,
   getTodayISOAR
 } from "@/lib/format";
+import { getMercaderiaMedia, MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -308,23 +309,49 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
   return (
     <Stack gap="lg" className="pb-28">
       <PageHeader
+        image={MODULE_BANNERS.supermercado.src}
+        imageAlt={MODULE_BANNERS.supermercado.alt}
+        eyebrow={`MODO SUPERMERCADO · PERÍODO ${data.periodo}`}
         title="Modo Supermercado"
         description="Lista inteligente priorizando faltantes en rojo. Armá el carrito en góndola y confirmá la compra en un solo paso."
         actions={
           <>
             {data.puedeConfirmarCompra ? (
               <>
-                <Button asChild variant="outline" size="sm">
+                <Button asChild variant="outline" size="sm" className="bg-black/35 border-white/20 text-[#F1F5F2] hover:bg-white/15">
                   <Link href="/supermercado/historial">
                     <History className="h-4 w-4" /> Historial
                   </Link>
                 </Button>
-                <Button size="sm" variant="secondary" onClick={() => setOpenQuickAdd(true)}>
+                <Button size="sm" variant="warm" onClick={() => setOpenQuickAdd(true)}>
                   <Plus className="h-4 w-4" /> Producto Ocasional
                 </Button>
               </>
             ) : null}
           </>
+        }
+        footer={
+          data.mercaderia ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#E4ECE8]">
+                <span className="font-mono uppercase tracking-[0.14em] text-[#DFB162]">
+                  Variable Mercadería ({pctProyectado}%)
+                </span>
+                <span className="tabular-money">
+                  {disponibleProyectado >= 0
+                    ? `Disponible: ${formatARS(disponibleProyectado)}`
+                    : `Exceso: ${formatARS(Math.abs(disponibleProyectado))}`}{" "}
+                  · Tope {formatARS(presupuesto)}
+                </span>
+              </div>
+              <div className="h-2 w-full rounded-full bg-white/15 overflow-hidden">
+                <div
+                  className={`h-full rounded-full transition-all ${barColor}`}
+                  style={{ width: `${Math.min(100, Math.max(0, pctProyectado))}%` }}
+                />
+              </div>
+            </div>
+          ) : undefined
         }
       />
 
@@ -390,7 +417,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
         </div>
       </div>
 
-      {/* LISTA DE PRODUCTOS TÁCTIL */}
+      {/* LISTA DE PRODUCTOS TÁCTIL CON FOTOS DE MERCADERÍA */}
       <div className="space-y-2.5">
         {filtrados.map((p) => {
           const inCart = cart[p.id];
@@ -400,6 +427,7 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
               : p.semaforo === "amarillo"
                 ? "amber"
                 : "green";
+          const media = getMercaderiaMedia(p.nombre, p.categoriaNombre);
 
           return (
             <Card
@@ -408,25 +436,37 @@ export function SupermercadoClient({ data }: { data: EstadoSuperDTO }) {
                 inCart
                   ? "border-primary bg-primary/5"
                   : p.semaforo === "rojo"
-                    ? "border-red-300/70 dark:border-red-900/70"
+                    ? "border-red-400/50 dark:border-red-900/70"
                     : undefined
               }
             >
               <CardContent className="p-3.5 space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold text-sm truncate">{p.nombre}</span>
-                      <StatusBadge tone={semTone} className="text-[10px]">
-                        {p.semaforoLabel} ({p.existencia}/{p.stockMinimo})
-                      </StatusBadge>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="relative h-14 w-16 sm:h-16 sm:w-20 shrink-0 rounded-xl overflow-hidden border border-border/80 bg-secondary">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={media.src}
+                        alt={p.nombre}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover"
+                      />
                     </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {p.categoriaNombre} · Ref:{" "}
-                      <span className="tabular-money font-semibold">
-                        {formatARS(p.ultimoPrecio)}
-                      </span>
-                    </p>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-bold text-sm truncate">{p.nombre}</span>
+                        <StatusBadge tone={semTone} className="text-[10px]">
+                          {p.semaforoLabel} ({p.existencia}/{p.stockMinimo})
+                        </StatusBadge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {p.categoriaNombre} · Ref:{" "}
+                        <span className="tabular-money font-semibold">
+                          {formatARS(p.ultimoPrecio)}
+                        </span>
+                      </p>
+                    </div>
                   </div>
 
                   {/* Controles táctiles 44x44 */}

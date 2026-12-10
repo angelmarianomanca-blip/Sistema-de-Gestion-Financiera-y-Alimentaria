@@ -16,6 +16,7 @@ import {
   Check
 } from "lucide-react";
 import { cambiarPasswordPropiaAction } from "@/actions/sigfaf.actions";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import type { AuthUser } from "@/lib/session";
 import {
   applyDarkMode,
@@ -121,6 +122,9 @@ export function PerfilClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.perfil.src}
+        imageAlt={MODULE_BANNERS.perfil.alt}
+        eyebrow={`CUENTA PERSONAL · ${nombreHogar.toUpperCase()}`}
         title="Mi Perfil y App Móvil (PWA)"
         description="Administrá tu contraseña personal, elegí la temática de colores e instalá SIGFAF en el celular."
       />

@@ -183,6 +183,7 @@ interface SimItem {
   nombre: string;
   codigo: string;
   categoria: string;
+  image: string;
   stock: number;
   minimo: number;
   precio: number;
@@ -195,6 +196,7 @@ const INITIAL_SIM_ITEMS: SimItem[] = [
     nombre: "Leche Entera 1L",
     codigo: "LAC-001",
     categoria: "Lácteos y Frescos",
+    image: "/images/mercaderia/lacteos.jpg",
     stock: 2,
     minimo: 4,
     precio: 1650,
@@ -205,6 +207,7 @@ const INITIAL_SIM_ITEMS: SimItem[] = [
     nombre: "Yerba Mate Suave 1 kg",
     codigo: "NOP-004",
     categoria: "No perecederos",
+    image: "/images/mercaderia/no-perecederos.jpg",
     stock: 1,
     minimo: 2,
     precio: 4200,
@@ -215,6 +218,7 @@ const INITIAL_SIM_ITEMS: SimItem[] = [
     nombre: "Harina Común 000",
     codigo: "NOP-001",
     categoria: "No perecederos",
+    image: "/images/mercaderia/bebidas-panaderia.jpg",
     stock: 2,
     minimo: 2,
     precio: 1150,
@@ -222,9 +226,10 @@ const INITIAL_SIM_ITEMS: SimItem[] = [
   },
   {
     id: "sim-4",
-    nombre: "Aceite de Oliva Extra Virgen",
-    codigo: "ACE-002",
-    categoria: "Alacena Premium",
+    nombre: "Verduras Frescas de Estación",
+    codigo: "FRU-002",
+    categoria: "Frutas y Verduras",
+    image: "/images/mercaderia/frutas-verduras.jpg",
     stock: 0,
     minimo: 1,
     precio: 14800,
@@ -1485,32 +1490,44 @@ export function LoginForm() {
                       transform: isFocused ? "scale(1.005)" : "scale(0.995)"
                     }}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-semibold text-sm truncate">
-                          {item.nombre}
-                        </span>
-                        {faltante ? (
-                          <span className="rounded-full bg-red-500/15 text-red-400 px-2 py-0.5 text-[10px] font-bold">
-                            Falta comprar
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-emerald-500/15 text-emerald-400 px-2 py-0.5 text-[10px] font-bold">
-                            OK
-                          </span>
-                        )}
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="relative h-12 w-16 sm:h-13 sm:w-20 shrink-0 rounded-xl overflow-hidden border border-white/10">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={item.nombre}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
                       </div>
-                      <div
-                        className="text-xs mt-0.5 tabular-money flex items-center gap-2 flex-wrap"
-                        style={{ color: activeSkin.stageMuted }}
-                      >
-                        <span>{item.codigo}</span>
-                        <span>·</span>
-                        <span>
-                          Stock {item.stock} (mín {item.minimo})
-                        </span>
-                        <span>·</span>
-                        <span>{formatArsCompact(item.precio)} c/u</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-semibold text-sm truncate">
+                            {item.nombre}
+                          </span>
+                          {faltante ? (
+                            <span className="rounded-full bg-red-500/15 text-red-400 px-2 py-0.5 text-[10px] font-bold">
+                              Falta comprar
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-emerald-500/15 text-emerald-400 px-2 py-0.5 text-[10px] font-bold">
+                              OK
+                            </span>
+                          )}
+                        </div>
+                        <div
+                          className="text-xs mt-0.5 tabular-money flex items-center gap-2 flex-wrap"
+                          style={{ color: activeSkin.stageMuted }}
+                        >
+                          <span>{item.codigo}</span>
+                          <span>·</span>
+                          <span>
+                            Stock {item.stock} (mín {item.minimo})
+                          </span>
+                          <span>·</span>
+                          <span>{formatArsCompact(item.precio)} c/u</span>
+                        </div>
                       </div>
                     </div>
 

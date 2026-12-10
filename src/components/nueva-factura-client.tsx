@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { emitirFacturaAction } from "@/actions/sigfaf.actions";
 import { formatARS, formatPeriodoLabel } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -158,11 +159,14 @@ export function NuevaFacturaClient({
       </div>
 
       <PageHeader
+        image={MODULE_BANNERS.facturas.src}
+        imageAlt={MODULE_BANNERS.facturas.alt}
+        eyebrow="EMISIÓN DE COMPROBANTE · CONGELAMIENTO MENSUAL"
         title="Emitir Factura Mensual Familiar"
         description="Ajustá los gastos fijos del mes, la previsión de cumpleaños, la Variable de Mercadería y el ahorro planificado. Al emitir se congelan los renglones."
         actions={
-          <div className="flex items-center gap-2">
-            <Label htmlFor="fac-periodo" className="text-xs">
+          <div className="flex items-center gap-2 rounded-full bg-black/45 border border-white/20 px-3 py-1.5 text-[#F1F5F2]">
+            <Label htmlFor="fac-periodo" className="text-[10px] text-[#DFB162]">
               Período:
             </Label>
             <Input
@@ -170,7 +174,7 @@ export function NuevaFacturaClient({
               type="month"
               value={periodo}
               onChange={(e) => void cambiarPeriodo(e.target.value)}
-              className="w-40"
+              className="w-36 h-8 bg-transparent border-0 text-[#F1F5F2] px-1"
             />
           </div>
         }

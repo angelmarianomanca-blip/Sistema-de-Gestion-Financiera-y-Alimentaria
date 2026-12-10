@@ -31,6 +31,7 @@ import {
   formatPeriodoLabel,
   getTodayISOAR
 } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -368,18 +369,21 @@ export function FinanzasClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.finanzas.src}
+        imageAlt={MODULE_BANNERS.finanzas.alt}
+        eyebrow={`FINANZAS DEL HOGAR · PERÍODO ${data.periodo}`}
         title="Finanzas del Hogar"
         description={`Ingresos, gastos fijos recurrentes, gastos varios y fondo de ahorros de ${formatPeriodoLabel(data.periodo, false)}.`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center rounded-xl border border-border bg-card p-1">
-              <Button asChild variant="ghost" size="icon" className="h-7 w-7">
+            <div className="inline-flex items-center rounded-full border border-white/20 bg-black/45 p-1 text-[#F1F5F2]">
+              <Button asChild variant="ghost" size="icon" className="h-7 w-7 text-[#F1F5F2] hover:bg-white/15">
                 <Link href={`/finanzas?periodo=${periodoAnterior}&tab=${tab}`}>
                   <ChevronLeft className="h-4 w-4" />
                 </Link>
               </Button>
               <span className="px-2.5 text-xs font-bold tabular-money">{data.periodo}</span>
-              <Button asChild variant="ghost" size="icon" className="h-7 w-7">
+              <Button asChild variant="ghost" size="icon" className="h-7 w-7 text-[#F1F5F2] hover:bg-white/15">
                 <Link href={`/finanzas?periodo=${periodoSiguiente}&tab=${tab}`}>
                   <ChevronRight className="h-4 w-4" />
                 </Link>
@@ -416,36 +420,36 @@ export function FinanzasClient({
         </div>
       ) : null}
 
-      {/* RESUMEN 4 MÉTRICAS */}
+      {/* RESUMEN 4 MÉTRICAS EDITORIALES */}
       <Grid cols={4}>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Ingresos del mes</CardDescription>
-            <CardTitle className="text-xl tabular-money text-primary">
+            <span className="eyebrow-mono text-muted-foreground">01 · Ingresos</span>
+            <CardTitle className="font-editorial text-3xl font-normal tabular-money text-primary pt-1">
               {formatARS(data.totales.totalIngresos)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Plantilla Gastos Fijos</CardDescription>
-            <CardTitle className="text-xl tabular-money">
+            <span className="eyebrow-mono text-muted-foreground">02 · Gastos Fijos</span>
+            <CardTitle className="font-editorial text-3xl font-normal tabular-money pt-1">
               {formatARS(data.totales.totalGastosFijosActivos)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Varios Contado / Crédito</CardDescription>
-            <CardTitle className="text-xl tabular-money text-warm">
+            <span className="eyebrow-mono text-muted-foreground">03 · Varios Mes</span>
+            <CardTitle className="font-editorial text-3xl font-normal tabular-money text-warm pt-1">
               {formatARS(data.totales.totalVariosContado + data.totales.totalVariosCredito)}
             </CardTitle>
           </CardHeader>
         </Card>
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader className="pb-2">
-            <CardDescription>Fondo de Ahorros Total</CardDescription>
-            <CardTitle className="text-xl tabular-money text-emerald-700 dark:text-emerald-400">
+            <span className="eyebrow-mono text-muted-foreground">04 · Fondo Ahorros</span>
+            <CardTitle className="font-editorial text-3xl font-normal tabular-money text-emerald-600 dark:text-emerald-400 pt-1">
               {formatARS(data.totales.saldoAhorrosAcumulado)}
             </CardTitle>
           </CardHeader>

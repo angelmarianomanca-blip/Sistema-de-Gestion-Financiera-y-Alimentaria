@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { anularCompraSuperAction } from "@/actions/sigfaf.actions";
 import { formatARS, formatDateTimeAR } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -102,6 +103,9 @@ export function SuperHistorialClient({
       </div>
 
       <PageHeader
+        image={MODULE_BANNERS.historialSuper.src}
+        imageAlt={MODULE_BANNERS.historialSuper.alt}
+        eyebrow="ARCHIVO DE TICKETS · SUPERMERCADO"
         title="Historial de Compras de Supermercado"
         description="Tickets con precios unitarios históricos congelados. El administrador puede anular compras con reversión de stock si aún no fue consumido."
       />

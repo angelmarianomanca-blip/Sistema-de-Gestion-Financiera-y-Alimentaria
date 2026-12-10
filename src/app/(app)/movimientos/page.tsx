@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BookOpen, Search, Filter } from "lucide-react";
 import { formatARS, formatDateTimeAR } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { requireCurrentUser } from "@/lib/session";
 import { listarLibroMovimientos } from "@/services/finanzas.service";
 import { Button } from "@/components/ui/button";
@@ -68,10 +69,13 @@ export default async function MovimientosPage({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.movimientos.src}
+        imageAlt={MODULE_BANNERS.movimientos.alt}
+        eyebrow="TRAZABILIDAD CONTABLE · LIBRO DIARIO"
         title="Libro Diario Auditable"
         description="Registro cronológico e inmutable de todos los movimientos financieros, facturas, ahorros, compras de supermercado y anulaciones."
         badge={
-          <StatusBadge tone="teal" className="tabular-money">
+          <StatusBadge tone="teal" className="tabular-money bg-black/55 border-[#1E9E76]/50 text-[#86EFCE]">
             {resultado.total} asiento(s)
           </StatusBadge>
         }

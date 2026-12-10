@@ -22,12 +22,14 @@ import {
   formatDateTimeAR,
   formatPeriodoLabel
 } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
 import {
   ConfirmDialog,
   FamilyLogo,
+  PageHeader,
   Stack,
   StatusBadge
 } from "@/components/primitives";
@@ -174,35 +176,50 @@ export function FacturaDetalleClient({
 
   return (
     <Stack gap="lg">
-      {/* BARRA DE ACCIONES SUPERIOR (no se imprime) */}
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+      {/* BARRA DE ACCIONES SUPERIOR + BANNER EDITORIAL (no se imprime en A4) */}
+      <div className="no-print">
         <Button asChild variant="ghost" size="sm" className="-ml-2">
           <Link href="/facturas">
             <ArrowLeft className="h-4 w-4" /> Volver a Facturas
           </Link>
         </Button>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => window.print()} variant="default">
-            <Printer className="h-4 w-4" /> Descargar PDF / Imprimir Factura
-          </Button>
-          {esAdmin &&
-          factura.estado === "emitida" &&
-          factura.cierreMercaderiaEstado === "abierto" ? (
-            <>
-              <Button variant="warm" onClick={() => setOpenCierre(true)}>
-                <Lock className="h-4 w-4" /> Cerrar Variable de Mercadería
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => setOpenAnular(true)}
-              >
-                <Ban className="h-4 w-4" /> Anular Factura
-              </Button>
-            </>
-          ) : null}
-        </div>
       </div>
+
+      <PageHeader
+        noPrintBanner
+        image={MODULE_BANNERS.facturas.src}
+        imageAlt={MODULE_BANNERS.facturas.alt}
+        eyebrow={`COMPROBANTE CONGELADO · ${factura.numeroFormateado}`}
+        title={`Factura de ${formatPeriodoLabel(factura.periodo, false)}`}
+        description={`Emitida el ${formatDateAR(factura.fechaEmision)} por ${factura.usuarioNombre}. Lista para imprimir o guardar como PDF A4.`}
+        badge={
+          <StatusBadge tone={factura.estado === "emitida" ? "green" : "red"}>
+            {factura.estado === "emitida" ? "Emitida" : "Anulada"}
+          </StatusBadge>
+        }
+        actions={
+          <>
+            <Button onClick={() => window.print()} variant="default">
+              <Printer className="h-4 w-4" /> Descargar PDF / Imprimir
+            </Button>
+            {esAdmin &&
+            factura.estado === "emitida" &&
+            factura.cierreMercaderiaEstado === "abierto" ? (
+              <>
+                <Button variant="warm" onClick={() => setOpenCierre(true)}>
+                  <Lock className="h-4 w-4" /> Cerrar Mercadería
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() => setOpenAnular(true)}
+                >
+                  <Ban className="h-4 w-4" /> Anular
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
 
       {feedback ? (
         <div

@@ -8,6 +8,7 @@ import {
   formatPeriodoLabel,
   getPeriodoActualAR
 } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { ApiError } from "@/lib/errors";
 import { requireCurrentUser } from "@/lib/session";
 import { obtenerDetalleTarjeta } from "@/services/tarjetas.service";
@@ -81,10 +82,13 @@ export default async function TarjetaDetallePage({
       </div>
 
       <PageHeader
+        image={MODULE_BANNERS.tarjetas.src}
+        imageAlt={MODULE_BANNERS.tarjetas.alt}
+        eyebrow={`${detalle.tarjeta.marca.toUpperCase()} · CORTE DÍA ${detalle.tarjeta.diaCierre}`}
         title={`${detalle.tarjeta.nombre}${detalle.tarjeta.ultimos4 ? ` (•••• ${detalle.tarjeta.ultimos4})` : ""}`}
-        description={`${detalle.tarjeta.marca} · Corte día ${detalle.tarjeta.diaCierre} · Vencimiento día ${detalle.tarjeta.diaVencimiento} · Resumen ${formatPeriodoLabel(detalle.periodo, false)}`}
+        description={`Vencimiento día ${detalle.tarjeta.diaVencimiento} · Resumen ${formatPeriodoLabel(detalle.periodo, false)}`}
         badge={
-          <StatusBadge tone="teal" className="text-sm tabular-money">
+          <StatusBadge tone="teal" className="text-xs tabular-money bg-black/55 border-[#1E9E76]/50 text-[#86EFCE]">
             Total {detalle.periodo}: {formatARS(detalle.totalResumen)}
           </StatusBadge>
         }

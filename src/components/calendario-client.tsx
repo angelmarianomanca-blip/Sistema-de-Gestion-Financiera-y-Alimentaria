@@ -20,6 +20,7 @@ import {
   crearEventoCalendarioAction
 } from "@/actions/sigfaf.actions";
 import { formatARS, MESES_AR } from "@/lib/format";
+import { MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -192,15 +193,18 @@ export function CalendarioClient({
   return (
     <Stack gap="lg">
       <PageHeader
+        image={MODULE_BANNERS.calendario.src}
+        imageAlt={MODULE_BANNERS.calendario.alt}
+        eyebrow={`AGENDA Y CELEBRACIONES · ${data.anio}`}
         title={`Calendario Familiar · ${MESES_AR[data.mes]} ${data.anio}`}
         description="Cumpleaños, fechas especiales, día de administración mensual y vencimientos de tarjetas. No se pueden agendar fechas pasadas."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex items-center gap-1 rounded-xl border border-border bg-card p-1">
+            <div className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-black/45 p-1 text-[#F1F5F2]">
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                className="h-8 w-8 text-[#F1F5F2] hover:bg-white/15"
                 onClick={() => goTo(data.anio, data.mes - 1)}
                 aria-label="Mes anterior"
               >
@@ -210,7 +214,7 @@ export function CalendarioClient({
                 aria-label="Seleccionar año"
                 value={data.anio}
                 onChange={(e) => goTo(Number(e.target.value), data.mes)}
-                className="h-8 rounded-lg bg-transparent px-2 text-xs font-extrabold tabular-money focus:outline-none"
+                className="h-8 rounded-lg bg-[#0B1614] text-[#F1F5F2] px-2 text-xs font-extrabold tabular-money focus:outline-none"
               >
                 {ANIOS_DISPONIBLES.map((y) => (
                   <option key={y} value={y}>
@@ -221,7 +225,7 @@ export function CalendarioClient({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8"
+                className="h-8 w-8 text-[#F1F5F2] hover:bg-white/15"
                 onClick={() => goTo(data.anio, data.mes + 1)}
                 aria-label="Mes siguiente"
               >
@@ -231,6 +235,7 @@ export function CalendarioClient({
             <Button
               variant="outline"
               size="sm"
+              className="bg-black/35 border-white/20 text-[#F1F5F2] hover:bg-white/15"
               onClick={() => goTo(hoyY, hoyM)}
             >
               Hoy

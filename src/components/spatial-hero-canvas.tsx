@@ -271,7 +271,7 @@ export function SpatialHeroCanvas({
 
     const render = (now: number) => {
       rafId = window.requestAnimationFrame(render);
-      if (document.hidden || window.scrollY > window.innerHeight * 3.6) return;
+      if (document.hidden || window.scrollY > window.innerHeight * 4.2) return;
 
       const totalStops = scenes.length - 1;
       const cont = Math.max(0, Math.min(totalStops, progressRef.current * totalStops));

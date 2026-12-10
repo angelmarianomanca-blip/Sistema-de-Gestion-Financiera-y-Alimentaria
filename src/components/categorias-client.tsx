@@ -14,6 +14,7 @@ import {
   actualizarCategoriaAction,
   crearCategoriaAction
 } from "@/actions/sigfaf.actions";
+import { getMercaderiaMedia, MODULE_BANNERS } from "@/lib/mercaderia-media";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
@@ -92,6 +93,9 @@ export function CategoriasClient({
       </div>
 
       <PageHeader
+        image={MODULE_BANNERS.categorias.src}
+        imageAlt={MODULE_BANNERS.categorias.alt}
+        eyebrow="RUBROS DE MERCADERÍA · ALACENA"
         title="Categorías de Alacena"
         description="Organizá los rubros de compra y stock. No se pueden desactivar categorías que posean productos activos."
         actions={
@@ -118,48 +122,63 @@ export function CategoriasClient({
         </div>
       ) : null}
 
-      <Card>
-        <CardContent className="p-0 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-secondary/50 text-xs text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 text-center font-bold">Orden</th>
-                <th className="px-4 py-3 text-left font-bold">Categoría</th>
-                <th className="px-4 py-3 text-center font-bold">Productos activos</th>
-                <th className="px-4 py-3 text-left font-bold">Estado</th>
-                <th className="px-4 py-3 text-right font-bold">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {categorias.map((c) => (
-                <tr key={c.id} className={!c.activa ? "opacity-60" : undefined}>
-                  <td className="px-4 py-3 text-center font-mono text-xs">{c.orden}</td>
-                  <td className="px-4 py-3 font-bold">{c.nombre}</td>
-                  <td className="px-4 py-3 text-center tabular-money font-semibold">
-                    {c.cantidadProductosActivos}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge tone={c.activa ? "green" : "neutral"}>
-                      {c.activa ? "Activa" : "Inactiva"}
-                    </StatusBadge>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => void toggleActiva(c)}
-                    >
-                      <Power className="h-3.5 w-3.5" />
-                      {c.activa ? "Desactivar" : "Reactivar"}
-                    </Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </CardContent>
-      </Card>
+      {/* GALERÍA VISUAL FOTOGRÁFICA DE CATEGORÍAS DE MERCADERÍA */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {categorias.map((c) => {
+          const media = getMercaderiaMedia(c.nombre, c.nombre);
+          return (
+            <Card
+              key={c.id}
+              className={`group overflow-hidden rounded-3xl transition-colors hover:border-primary/45 ${
+                !c.activa ? "opacity-60" : ""
+              }`}
+            >
+              <div className="relative aspect-[16/9] w-full overflow-hidden">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={media.src}
+                  alt={c.nombre}
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-card via-card/30 to-transparent"
+                />
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-black/70 border border-white/15 px-2.5 py-0.5 font-mono text-[10px] tracking-[0.14em] text-[#DFB162]">
+                    #{String(c.orden).padStart(2, "0")}
+                  </span>
+                  <StatusBadge tone={c.activa ? "green" : "neutral"} className="text-[10px]">
+                    {c.activa ? "Activa" : "Inactiva"}
+                  </StatusBadge>
+                </div>
+              </div>
+              <CardContent className="px-5 pb-5 pt-2 flex items-end justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 className="font-editorial text-2xl leading-tight text-foreground truncate">
+                    {c.nombre}
+                  </h3>
+                  <p className="text-xs text-muted-foreground mt-1 tabular-money">
+                    <strong className="text-foreground">{c.cantidadProductosActivos}</strong> producto(s) activo(s)
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void toggleActiva(c)}
+                  className="shrink-0"
+                >
+                  <Power className="h-3.5 w-3.5" />
+                  {c.activa ? "Desactivar" : "Reactivar"}
+                </Button>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
 
       <Dialog
         open={openNew}

@@ -207,7 +207,7 @@ export function AppShell({
       : MOBILE_BOTTOM_ITEMS_GESTION;
 
   return (
-    <div className="relative min-h-screen w-full max-w-[100vw] flex bg-background text-foreground overflow-x-hidden">
+    <div className="relative min-h-screen w-full max-w-[100vw] flex bg-background text-foreground overflow-x-clip">
       {/* BARRA DE PROGRESO INSTANTÁNEA (0ms feedback al tocar cualquier ruta) */}
       {pendingHref ? (
         <div className="no-print fixed top-0 inset-x-0 z-50 h-[2.5px] overflow-hidden bg-primary/20">
@@ -468,7 +468,7 @@ export function AppShell({
         </header>
 
         {/* ÁREA DE PÁGINA (con margen seguro inferior para Dock Flotante) */}
-        <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-3.5 pt-3 pb-28 sm:px-6 sm:pt-5 lg:pb-10 overflow-x-hidden">
+        <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-3.5 pt-3 pb-28 sm:px-6 sm:pt-5 lg:pb-10 overflow-x-clip">
           {children}
         </main>
       </div>

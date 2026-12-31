@@ -12,6 +12,7 @@ import {
   gastosFijos,
   gastosVarios,
   ingresos,
+  objetivosAhorro,
   tarjetas,
   usuarios
 } from "@/db/schema";
@@ -24,8 +25,12 @@ import {
   emitirFacturaSchema
 } from "@/schemas/facturas.schema";
 import { registrarLibroMovimiento } from "./finanzas.service";
+import { listarObjetivosAhorro } from "./objetivos.service";
 
-async function generarSiguienteNumeroFactura(tx: DbTransaction): Promise<{
+async function generarSiguienteNumeroFactura(
+  tx: DbTransaction,
+  hogarId: number
+): Promise<{
   puntoVenta: number;
   numero: number;
   numeroFormateado: string;
@@ -33,6 +38,7 @@ async function generarSiguienteNumeroFactura(tx: DbTransaction): Promise<{
   const row = await tx
     .select({ maxNum: sql<number>`coalesce(max(${facturasMensuales.numero}), 0)`.mapWith(Number) })
     .from(facturasMensuales)
+    .where(eq(facturasMensuales.hogarId, hogarId))
     .get();
 
   const puntoVenta = 1;
@@ -53,6 +59,7 @@ export async function obtenerInsumosNuevaFactura(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const per = periodo || getPeriodoActualAR();
+  const hogarId = usuarioAutenticado.hogarId;
   const [anioStr, mesStr] = per.split("-");
   const anioNum = Number(anioStr);
   const mesNum = Number(mesStr);
@@ -66,7 +73,8 @@ export async function obtenerInsumosNuevaFactura(
     cuotasMes,
     variosContado,
     eventosMes,
-    alertaExcesoAnterior
+    alertaExcesoAnterior,
+    objetivosActivos
   ] = await Promise.all([
     db
       .select({
@@ -76,6 +84,7 @@ export async function obtenerInsumosNuevaFactura(
       .from(facturasMensuales)
       .where(
         and(
+          eq(facturasMensuales.hogarId, hogarId),
           eq(facturasMensuales.periodo, per),
           eq(facturasMensuales.estado, "emitida")
         )
@@ -84,17 +93,23 @@ export async function obtenerInsumosNuevaFactura(
     db
       .select()
       .from(configuracionFamiliar)
-      .where(eq(configuracionFamiliar.id, 1))
+      .where(eq(configuracionFamiliar.id, hogarId))
       .get(),
     db
       .select()
       .from(ingresos)
-      .where(and(eq(ingresos.periodo, per), eq(ingresos.activo, true)))
+      .where(
+        and(
+          eq(ingresos.hogarId, hogarId),
+          eq(ingresos.periodo, per),
+          eq(ingresos.activo, true)
+        )
+      )
       .all(),
     db
       .select()
       .from(gastosFijos)
-      .where(eq(gastosFijos.activo, true))
+      .where(and(eq(gastosFijos.hogarId, hogarId), eq(gastosFijos.activo, true)))
       .orderBy(asc(gastosFijos.diaVencimiento), asc(gastosFijos.nombre))
       .all(),
     db
@@ -108,6 +123,7 @@ export async function obtenerInsumosNuevaFactura(
       .innerJoin(tarjetas, eq(cuotasTarjeta.tarjetaId, tarjetas.id))
       .where(
         and(
+          eq(cuotasTarjeta.hogarId, hogarId),
           eq(cuotasTarjeta.periodoResumen, per),
           eq(cuotasTarjeta.activa, true)
         )
@@ -118,6 +134,7 @@ export async function obtenerInsumosNuevaFactura(
       .from(gastosVarios)
       .where(
         and(
+          eq(gastosVarios.hogarId, hogarId),
           eq(gastosVarios.periodo, per),
           eq(gastosVarios.modalidadPago, "contado"),
           eq(gastosVarios.activo, true)
@@ -129,6 +146,7 @@ export async function obtenerInsumosNuevaFactura(
       .from(eventosCalendario)
       .where(
         and(
+          eq(eventosCalendario.hogarId, hogarId),
           eq(eventosCalendario.activo, true),
           eq(eventosCalendario.mes, mesNum)
         )
@@ -139,12 +157,14 @@ export async function obtenerInsumosNuevaFactura(
       .from(cierresMercaderia)
       .where(
         and(
+          eq(cierresMercaderia.hogarId, hogarId),
           eq(cierresMercaderia.periodo, perAnterior),
           eq(cierresMercaderia.resultado, "exceso_alerta"),
           isNull(cierresMercaderia.alertaAplicadaEnFacturaId)
         )
       )
-      .get()
+      .get(),
+    listarObjetivosAhorro(usuarioAutenticado, false)
   ]);
 
   const eventosFiltrados = eventosMes.filter(
@@ -190,6 +210,7 @@ export async function obtenerInsumosNuevaFactura(
     totalTarjetasYVarios: totalTarjetas + totalVariosContado,
     eventosMes: eventosFiltrados,
     sugeridoCumpleanos,
+    objetivosAhorro: objetivosActivos,
     alertaExcesoAnterior: alertaExcesoAnterior
       ? {
           id: alertaExcesoAnterior.id,
@@ -213,6 +234,7 @@ export async function emitirFacturaMensual(
 ) {
   requireRole(usuarioAutenticado, ["admin"]);
   const input = parseOrThrow(emitirFacturaSchema, inputSinValidar);
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     const yaEmitida = await tx
@@ -220,6 +242,7 @@ export async function emitirFacturaMensual(
       .from(facturasMensuales)
       .where(
         and(
+          eq(facturasMensuales.hogarId, hogarId),
           eq(facturasMensuales.periodo, input.periodo),
           eq(facturasMensuales.estado, "emitida")
         )
@@ -234,10 +257,38 @@ export async function emitirFacturaMensual(
       );
     }
 
+    let objetivoDestino: { id: number; nombre: string } | null = null;
+    if (input.objetivoAhorroId) {
+      const obj = await tx
+        .select({ id: objetivosAhorro.id, nombre: objetivosAhorro.nombre, activo: objetivosAhorro.activo })
+        .from(objetivosAhorro)
+        .where(
+          and(
+            eq(objetivosAhorro.id, input.objetivoAhorroId),
+            eq(objetivosAhorro.hogarId, hogarId)
+          )
+        )
+        .get();
+      if (!obj || !obj.activo) {
+        throw new ApiError(
+          422,
+          "VALIDACION",
+          "El objetivo de ahorro seleccionado no existe o está inactivo."
+        );
+      }
+      objetivoDestino = { id: obj.id, nombre: obj.nombre };
+    }
+
     const ingresosMes = await tx
       .select()
       .from(ingresos)
-      .where(and(eq(ingresos.periodo, input.periodo), eq(ingresos.activo, true)))
+      .where(
+        and(
+          eq(ingresos.hogarId, hogarId),
+          eq(ingresos.periodo, input.periodo),
+          eq(ingresos.activo, true)
+        )
+      )
       .all();
 
     const cuotasMes = await tx
@@ -251,6 +302,7 @@ export async function emitirFacturaMensual(
       .innerJoin(tarjetas, eq(cuotasTarjeta.tarjetaId, tarjetas.id))
       .where(
         and(
+          eq(cuotasTarjeta.hogarId, hogarId),
           eq(cuotasTarjeta.periodoResumen, input.periodo),
           eq(cuotasTarjeta.activa, true)
         )
@@ -262,6 +314,7 @@ export async function emitirFacturaMensual(
       .from(gastosVarios)
       .where(
         and(
+          eq(gastosVarios.hogarId, hogarId),
           eq(gastosVarios.periodo, input.periodo),
           eq(gastosVarios.modalidadPago, "contado"),
           eq(gastosVarios.activo, true)
@@ -275,6 +328,7 @@ export async function emitirFacturaMensual(
       .from(cierresMercaderia)
       .where(
         and(
+          eq(cierresMercaderia.hogarId, hogarId),
           eq(cierresMercaderia.periodo, perAnterior),
           eq(cierresMercaderia.resultado, "exceso_alerta"),
           isNull(cierresMercaderia.alertaAplicadaEnFacturaId)
@@ -311,12 +365,13 @@ export async function emitirFacturaMensual(
       descuentoExcesoAnterior -
       input.ahorroPlanificado;
 
-    const seq = await generarSiguienteNumeroFactura(tx);
+    const seq = await generarSiguienteNumeroFactura(tx, hogarId);
     const fechaEmision = input.fechaEmision ?? new Date().toISOString();
 
     const factura = await tx
       .insert(facturasMensuales)
       .values({
+        hogarId,
         puntoVenta: seq.puntoVenta,
         numero: seq.numero,
         numeroFormateado: seq.numeroFormateado,
@@ -329,6 +384,7 @@ export async function emitirFacturaMensual(
         presupuestoMercaderia: input.presupuestoMercaderia,
         descuentoExcesoAnterior,
         ahorroPlanificado: input.ahorroPlanificado,
+        objetivoAhorroId: objetivoDestino?.id ?? null,
         sobranteNeto,
         estado: "emitida",
         cierreMercaderiaEstado: "abierto",
@@ -416,17 +472,23 @@ export async function emitirFacturaMensual(
       renglonesToInsert.push({
         facturaId: factura.id,
         grupo: "ahorro",
-        descripcion: "Ahorro planificado acreditado al Fondo Familiar",
+        descripcion: objetivoDestino
+          ? `Ahorro planificado → Objetivo: ${objetivoDestino.nombre}`
+          : "Ahorro planificado acreditado al Fondo Familiar",
         importe: input.ahorroPlanificado
       });
 
       await tx.insert(ahorrosMovimientos).values({
+        hogarId,
         periodo: input.periodo,
         fecha: fechaEmision,
         tipo: "aporte_factura",
         importe: input.ahorroPlanificado,
-        descripcion: `Ahorro planificado Factura ${factura.numeroFormateado}`,
+        descripcion: objetivoDestino
+          ? `Ahorro planificado Factura ${factura.numeroFormateado} (${objetivoDestino.nombre})`
+          : `Ahorro planificado Factura ${factura.numeroFormateado}`,
         facturaId: factura.id,
+        objetivoId: objetivoDestino?.id ?? null,
         usuarioId: usuarioAutenticado.id
       });
     }
@@ -436,6 +498,7 @@ export async function emitirFacturaMensual(
     }
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       fecha: fechaEmision,
       periodo: input.periodo,
       modulo: "Facturas",
@@ -466,12 +529,18 @@ export async function anularFacturaMensual(
 ) {
   requireRole(usuarioAutenticado, ["admin"]);
   const input = parseOrThrow(anularFacturaSchema, inputSinValidar);
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     const factura = await tx
       .select()
       .from(facturasMensuales)
-      .where(eq(facturasMensuales.id, facturaId))
+      .where(
+        and(
+          eq(facturasMensuales.id, facturaId),
+          eq(facturasMensuales.hogarId, hogarId)
+        )
+      )
       .get();
 
     if (!factura) {
@@ -498,15 +567,17 @@ export async function anularFacturaMensual(
       .returning()
       .get();
 
-    // Revertir el ahorro planificado acreditado al emitirla
+    // Revertir el ahorro planificado acreditado al emitirla (respetando su objetivo si tenía)
     if (factura.ahorroPlanificado > 0) {
       await tx.insert(ahorrosMovimientos).values({
+        hogarId,
         periodo: factura.periodo,
         fecha: new Date().toISOString(),
         tipo: "retiro",
         importe: -factura.ahorroPlanificado,
         descripcion: `Reversión ahorro por anulación de Factura ${factura.numeroFormateado}`,
         facturaId: factura.id,
+        objetivoId: factura.objetivoAhorroId ?? null,
         usuarioId: usuarioAutenticado.id
       });
     }
@@ -518,6 +589,7 @@ export async function anularFacturaMensual(
       .where(eq(cierresMercaderia.alertaAplicadaEnFacturaId, factura.id));
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       periodo: factura.periodo,
       modulo: "Facturas",
       tipo: "anulacion_factura",
@@ -545,12 +617,18 @@ export async function cerrarVariableMercaderia(
 ) {
   requireRole(usuarioAutenticado, ["admin"]);
   const input = parseOrThrow(cierreMercaderiaSchema, inputSinValidar ?? {});
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     const factura = await tx
       .select()
       .from(facturasMensuales)
-      .where(eq(facturasMensuales.id, facturaId))
+      .where(
+        and(
+          eq(facturasMensuales.id, facturaId),
+          eq(facturasMensuales.hogarId, hogarId)
+        )
+      )
       .get();
 
     if (!factura) {
@@ -574,7 +652,12 @@ export async function cerrarVariableMercaderia(
     const cierrePrevio = await tx
       .select({ id: cierresMercaderia.id })
       .from(cierresMercaderia)
-      .where(eq(cierresMercaderia.periodo, factura.periodo))
+      .where(
+        and(
+          eq(cierresMercaderia.hogarId, hogarId),
+          eq(cierresMercaderia.periodo, factura.periodo)
+        )
+      )
       .get();
     if (cierrePrevio) {
       throw new ApiError(
@@ -592,6 +675,7 @@ export async function cerrarVariableMercaderia(
       .from(comprasSuper)
       .where(
         and(
+          eq(comprasSuper.hogarId, hogarId),
           eq(comprasSuper.periodo, factura.periodo),
           eq(comprasSuper.estado, "confirmada")
         )
@@ -618,6 +702,7 @@ export async function cerrarVariableMercaderia(
     const cierre = await tx
       .insert(cierresMercaderia)
       .values({
+        hogarId,
         periodo: factura.periodo,
         facturaId: factura.id,
         presupuesto: factura.presupuestoMercaderia,
@@ -637,19 +722,27 @@ export async function cerrarVariableMercaderia(
       .set({ cierreMercaderiaEstado: "cerrado" })
       .where(eq(facturasMensuales.id, factura.id));
 
+    const objetivoDestinoId =
+      input.objetivoAhorroId !== undefined
+        ? input.objetivoAhorroId
+        : (factura.objetivoAhorroId ?? null);
+
     if (resultado === "sobrante_a_ahorro") {
       await tx.insert(ahorrosMovimientos).values({
+        hogarId,
         periodo: factura.periodo,
         fecha: fechaCierre,
         tipo: "sobrante_mercaderia",
         importe: diferencia,
         descripcion: `Sobrante Variable de Mercadería ${factura.periodo}`,
         facturaId: factura.id,
+        objetivoId: objetivoDestinoId,
         usuarioId: usuarioAutenticado.id
       });
     }
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       fecha: fechaCierre,
       periodo: factura.periodo,
       modulo: resultado === "sobrante_a_ahorro" ? "Ahorros" : "Facturas",
@@ -679,6 +772,7 @@ export async function cerrarVariableMercaderia(
  */
 export async function listarFacturas(usuarioAutenticado: AuthUser) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
+  const hogarId = usuarioAutenticado.hogarId;
 
   const [facturas, cierres] = await Promise.all([
     db
@@ -702,9 +796,14 @@ export async function listarFacturas(usuarioAutenticado: AuthUser) {
       })
       .from(facturasMensuales)
       .innerJoin(usuarios, eq(facturasMensuales.usuarioId, usuarios.id))
+      .where(eq(facturasMensuales.hogarId, hogarId))
       .orderBy(desc(facturasMensuales.periodo), desc(facturasMensuales.id))
       .all(),
-    db.select().from(cierresMercaderia).all()
+    db
+      .select()
+      .from(cierresMercaderia)
+      .where(eq(cierresMercaderia.hogarId, hogarId))
+      .all()
   ]);
 
   const cierreByFactura = new Map(cierres.map((c) => [c.facturaId, c]));
@@ -724,6 +823,7 @@ export async function obtenerDetalleFactura(
   facturaId: number
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
+  const hogarId = usuarioAutenticado.hogarId;
 
   const factura = await db
     .select({
@@ -740,6 +840,7 @@ export async function obtenerDetalleFactura(
       presupuestoMercaderia: facturasMensuales.presupuestoMercaderia,
       descuentoExcesoAnterior: facturasMensuales.descuentoExcesoAnterior,
       ahorroPlanificado: facturasMensuales.ahorroPlanificado,
+      objetivoAhorroId: facturasMensuales.objetivoAhorroId,
       sobranteNeto: facturasMensuales.sobranteNeto,
       estado: facturasMensuales.estado,
       cierreMercaderiaEstado: facturasMensuales.cierreMercaderiaEstado,
@@ -749,44 +850,52 @@ export async function obtenerDetalleFactura(
     })
     .from(facturasMensuales)
     .innerJoin(usuarios, eq(facturasMensuales.usuarioId, usuarios.id))
-    .where(eq(facturasMensuales.id, facturaId))
+    .where(
+      and(
+        eq(facturasMensuales.id, facturaId),
+        eq(facturasMensuales.hogarId, hogarId)
+      )
+    )
     .get();
 
   if (!factura) {
     throw new ApiError(404, "NO_ENCONTRADO", "Factura mensual no encontrada.");
   }
 
-  const [renglones, cierre, comprasPeriodo, cfg] = await Promise.all([
-    db
-      .select()
-      .from(facturaRenglones)
-      .where(eq(facturaRenglones.facturaId, facturaId))
-      .orderBy(asc(facturaRenglones.id))
-      .all(),
-    db
-      .select()
-      .from(cierresMercaderia)
-      .where(eq(cierresMercaderia.facturaId, facturaId))
-      .get(),
-    db
-      .select({
-        total: comprasSuper.total,
-        modalidadPago: comprasSuper.modalidadPago
-      })
-      .from(comprasSuper)
-      .where(
-        and(
-          eq(comprasSuper.periodo, factura.periodo),
-          eq(comprasSuper.estado, "confirmada")
+  const [renglones, cierre, comprasPeriodo, cfg, objetivosActivos] =
+    await Promise.all([
+      db
+        .select()
+        .from(facturaRenglones)
+        .where(eq(facturaRenglones.facturaId, facturaId))
+        .orderBy(asc(facturaRenglones.id))
+        .all(),
+      db
+        .select()
+        .from(cierresMercaderia)
+        .where(eq(cierresMercaderia.facturaId, facturaId))
+        .get(),
+      db
+        .select({
+          total: comprasSuper.total,
+          modalidadPago: comprasSuper.modalidadPago
+        })
+        .from(comprasSuper)
+        .where(
+          and(
+            eq(comprasSuper.hogarId, hogarId),
+            eq(comprasSuper.periodo, factura.periodo),
+            eq(comprasSuper.estado, "confirmada")
+          )
         )
-      )
-      .all(),
-    db
-      .select()
-      .from(configuracionFamiliar)
-      .where(eq(configuracionFamiliar.id, 1))
-      .get()
-  ]);
+        .all(),
+      db
+        .select()
+        .from(configuracionFamiliar)
+        .where(eq(configuracionFamiliar.id, hogarId))
+        .get(),
+      listarObjetivosAhorro(usuarioAutenticado, false)
+    ]);
 
   const gastadoContado = comprasPeriodo
     .filter((c) => c.modalidadPago === "contado")
@@ -796,7 +905,8 @@ export async function obtenerDetalleFactura(
     .reduce((a, c) => a + c.total, 0);
 
   return {
-    nombreHogar: cfg?.nombreHogar ?? "Familia Manca",
+    nombreHogar: cfg?.nombreHogar ?? "Mi Hogar",
+    objetivosAhorro: objetivosActivos,
     factura,
     renglones,
     cierreMercaderia: cierre ?? null,

@@ -72,16 +72,20 @@ export async function listarTarjetas(
   const per = periodo || getPeriodoActualAR();
   const prox = addMonthsToPeriodo(per, 1);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const listaTarjetas = await db
     .select()
     .from(tarjetas)
+    .where(eq(tarjetas.hogarId, hogarId))
     .orderBy(asc(tarjetas.id))
     .all();
 
   const todasCuotas = await db
     .select()
     .from(cuotasTarjeta)
-    .where(eq(cuotasTarjeta.activa, true))
+    .where(
+      and(eq(cuotasTarjeta.hogarId, hogarId), eq(cuotasTarjeta.activa, true))
+    )
     .all();
 
   return listaTarjetas.map((t) => {
@@ -117,10 +121,11 @@ export async function obtenerDetalleTarjeta(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const per = periodo || getPeriodoActualAR();
 
+  const hogarId = usuarioAutenticado.hogarId;
   const tarjeta = await db
     .select()
     .from(tarjetas)
-    .where(eq(tarjetas.id, tarjetaId))
+    .where(and(eq(tarjetas.id, tarjetaId), eq(tarjetas.hogarId, hogarId)))
     .get();
 
   if (!tarjeta) {
@@ -199,6 +204,7 @@ export async function crearTarjeta(
   return db
     .insert(tarjetas)
     .values({
+      hogarId: usuarioAutenticado.hogarId,
       nombre: input.nombre,
       marca: input.marca,
       ultimos4: input.ultimos4 ?? null,
@@ -225,7 +231,12 @@ export async function actualizarTarjeta(
   const actual = await db
     .select()
     .from(tarjetas)
-    .where(eq(tarjetas.id, tarjetaId))
+    .where(
+      and(
+        eq(tarjetas.id, tarjetaId),
+        eq(tarjetas.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!actual) {
@@ -263,7 +274,12 @@ export async function eliminarTarjeta(
   const actual = await db
     .select()
     .from(tarjetas)
-    .where(eq(tarjetas.id, tarjetaId))
+    .where(
+      and(
+        eq(tarjetas.id, tarjetaId),
+        eq(tarjetas.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!actual) {
@@ -314,11 +330,12 @@ export async function registrarGastoTarjeta(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(crearGastoTarjetaSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   return db.transaction(async (tx) => {
     const tarjeta = await tx
       .select()
       .from(tarjetas)
-      .where(eq(tarjetas.id, input.tarjetaId))
+      .where(and(eq(tarjetas.id, input.tarjetaId), eq(tarjetas.hogarId, hogarId)))
       .get();
 
     if (!tarjeta) {
@@ -356,6 +373,7 @@ export async function registrarGastoTarjeta(
     const gasto = await tx
       .insert(gastosVarios)
       .values({
+        hogarId,
         periodo,
         fecha: input.fecha,
         descripcion: descripcionFinal,
@@ -383,6 +401,7 @@ export async function registrarGastoTarjeta(
       const cuota = await tx
         .insert(cuotasTarjeta)
         .values({
+          hogarId,
           tarjetaId: tarjeta.id,
           gastoVarioId: gasto.id,
           numeroCuota: c.numeroCuota,
@@ -398,6 +417,7 @@ export async function registrarGastoTarjeta(
     }
 
     await tx.insert(libroMovimientos).values({
+      hogarId,
       fecha: input.fecha,
       periodo,
       modulo: "Tarjetas",
@@ -431,11 +451,12 @@ export async function anularGastoTarjeta(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
 
+  const hogarId = usuarioAutenticado.hogarId;
   return db.transaction(async (tx) => {
     const actual = await tx
       .select()
       .from(gastosVarios)
-      .where(eq(gastosVarios.id, gastoVarioId))
+      .where(and(eq(gastosVarios.id, gastoVarioId), eq(gastosVarios.hogarId, hogarId)))
       .get();
 
     if (!actual) {
@@ -465,6 +486,7 @@ export async function anularGastoTarjeta(
       .where(eq(cuotasTarjeta.gastoVarioId, gastoVarioId));
 
     await tx.insert(libroMovimientos).values({
+      hogarId,
       fecha: new Date().toISOString(),
       periodo: actual.periodo,
       modulo: "Tarjetas",

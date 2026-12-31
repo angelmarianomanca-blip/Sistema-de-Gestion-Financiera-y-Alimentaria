@@ -8,6 +8,28 @@ export const loginSchema = z
   })
   .strict();
 
+export const registerSchema = z
+  .object({
+    nombre: z
+      .string()
+      .trim()
+      .min(2, "Ingresá tu nombre (mínimo 2 caracteres).")
+      .max(80),
+    email: z.string().trim().email("Ingresá un correo electrónico válido.").max(120),
+    password: z
+      .string()
+      .min(8, "La contraseña debe tener al menos 8 caracteres.")
+      .max(100),
+    nombreHogar: z
+      .string()
+      .trim()
+      .min(2, "El nombre de tu espacio/hogar debe tener al menos 2 caracteres.")
+      .max(80)
+      .optional()
+      .or(z.literal(""))
+  })
+  .strict();
+
 export const changePasswordSchema = z
   .object({
     passwordActual: z.string().min(1, "Ingresá tu contraseña actual."),

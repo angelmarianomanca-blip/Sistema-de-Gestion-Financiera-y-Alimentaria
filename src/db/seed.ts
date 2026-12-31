@@ -143,6 +143,7 @@ async function runSeed() {
 
   const adminUser: AuthUser = {
     id: adminRow.id,
+    hogarId: adminRow.hogarId,
     email: adminRow.email,
     nombre: adminRow.nombre,
     rol: adminRow.rol,
@@ -161,10 +162,11 @@ async function runSeed() {
       password: "Familia2026!",
       rol: "cogestor"
     });
-    cogestorRow = { ...created, passwordHash: "" };
+    cogestorRow = { ...created, hogarId: adminUser.hogarId, passwordHash: "" };
   }
   const cogestorUser: AuthUser = {
     id: cogestorRow.id,
+    hogarId: cogestorRow.hogarId,
     email: cogestorRow.email,
     nombre: cogestorRow.nombre,
     rol: "cogestor",
@@ -183,10 +185,11 @@ async function runSeed() {
       password: "Familia2026!",
       rol: "integrante"
     });
-    integranteRow = { ...created, passwordHash: "" };
+    integranteRow = { ...created, hogarId: adminUser.hogarId, passwordHash: "" };
   }
   const integranteUser: AuthUser = {
     id: integranteRow.id,
+    hogarId: integranteRow.hogarId,
     email: integranteRow.email,
     nombre: integranteRow.nombre,
     rol: "integrante",

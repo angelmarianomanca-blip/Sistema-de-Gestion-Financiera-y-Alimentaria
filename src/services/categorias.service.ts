@@ -18,6 +18,8 @@ export async function listarCategorias(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor", "integrante"]);
 
+  const hogarId = usuarioAutenticado.hogarId;
+
   const rows = await db
     .select({
       id: categorias.id,
@@ -27,7 +29,11 @@ export async function listarCategorias(
       createdAt: categorias.createdAt
     })
     .from(categorias)
-    .where(soloActivas ? eq(categorias.activa, true) : undefined)
+    .where(
+      soloActivas
+        ? and(eq(categorias.hogarId, hogarId), eq(categorias.activa, true))
+        : eq(categorias.hogarId, hogarId)
+    )
     .orderBy(asc(categorias.orden), asc(categorias.nombre))
     .all();
 
@@ -37,7 +43,7 @@ export async function listarCategorias(
       totalActivos: sql<number>`count(*)`.mapWith(Number)
     })
     .from(productos)
-    .where(eq(productos.activo, true))
+    .where(and(eq(productos.hogarId, hogarId), eq(productos.activo, true)))
     .groupBy(productos.categoriaId)
     .all();
 
@@ -60,10 +66,16 @@ export async function crearCategoria(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(crearCategoriaSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const dup = await db
     .select({ id: categorias.id })
     .from(categorias)
-    .where(sql`lower(${categorias.nombre}) = ${input.nombre.toLowerCase()}`)
+    .where(
+      and(
+        eq(categorias.hogarId, hogarId),
+        sql`lower(${categorias.nombre}) = ${input.nombre.toLowerCase()}`
+      )
+    )
     .get();
 
   if (dup) {
@@ -77,6 +89,7 @@ export async function crearCategoria(
   return db
     .insert(categorias)
     .values({
+      hogarId,
       nombre: input.nombre,
       orden: input.orden,
       activa: true
@@ -98,10 +111,11 @@ export async function actualizarCategoria(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(actualizarCategoriaSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const actual = await db
     .select()
     .from(categorias)
-    .where(eq(categorias.id, categoriaId))
+    .where(and(eq(categorias.id, categoriaId), eq(categorias.hogarId, hogarId)))
     .get();
 
   if (!actual) {
@@ -112,7 +126,12 @@ export async function actualizarCategoria(
     const dup = await db
       .select({ id: categorias.id })
       .from(categorias)
-      .where(sql`lower(${categorias.nombre}) = ${input.nombre.toLowerCase()}`)
+      .where(
+        and(
+          eq(categorias.hogarId, hogarId),
+          sql`lower(${categorias.nombre}) = ${input.nombre.toLowerCase()}`
+        )
+      )
       .get();
     if (dup && dup.id !== categoriaId) {
       throw new ApiError(409, "NOMBRE_DUPLICADO", "Ya existe una categoría con ese nombre.");
@@ -123,7 +142,13 @@ export async function actualizarCategoria(
     const enUso = await db
       .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
       .from(productos)
-      .where(and(eq(productos.categoriaId, categoriaId), eq(productos.activo, true)))
+      .where(
+        and(
+          eq(productos.hogarId, hogarId),
+          eq(productos.categoriaId, categoriaId),
+          eq(productos.activo, true)
+        )
+      )
       .get();
 
     if ((enUso?.cnt ?? 0) > 0) {

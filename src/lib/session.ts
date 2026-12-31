@@ -3,6 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import { cookies, headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { ensureSchemaReady } from "@/db/bootstrap";
 import { usuarios, type RolUsuario } from "@/db/schema";
 import { ApiError } from "./errors";
 
@@ -11,6 +12,7 @@ const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 días
 
 export interface AuthUser {
   id: number;
+  hogarId: number;
   email: string;
   nombre: string;
   rol: RolUsuario;
@@ -26,11 +28,13 @@ function getSecretKey(): Uint8Array {
 
 export async function signSessionToken(payload: {
   userId: number;
+  hogarId: number;
   email: string;
   rol: RolUsuario;
 }): Promise<string> {
   return new SignJWT({
     sub: String(payload.userId),
+    hogarId: payload.hogarId,
     email: payload.email,
     rol: payload.rol
   })
@@ -42,13 +46,15 @@ export async function signSessionToken(payload: {
 
 export async function verifySessionToken(
   token: string
-): Promise<{ userId: number; email: string; rol: RolUsuario } | null> {
+): Promise<{ userId: number; hogarId: number; email: string; rol: RolUsuario } | null> {
   try {
     const { payload } = await jwtVerify(token, getSecretKey());
     const userId = Number(payload.sub);
     if (!Number.isInteger(userId) || userId <= 0) return null;
+    const hogarId = Number(payload.hogarId ?? 1);
     return {
       userId,
+      hogarId: Number.isInteger(hogarId) && hogarId > 0 ? hogarId : 1,
       email: String(payload.email ?? ""),
       rol: payload.rol as RolUsuario
     };
@@ -109,9 +115,12 @@ export const getCurrentUser = cache(async (): Promise<AuthUser | null> => {
   const decoded = await verifySessionToken(token);
   if (!decoded) return null;
 
+  await ensureSchemaReady();
+
   const row = await db
     .select({
       id: usuarios.id,
+      hogarId: usuarios.hogarId,
       email: usuarios.email,
       nombre: usuarios.nombre,
       rol: usuarios.rol,

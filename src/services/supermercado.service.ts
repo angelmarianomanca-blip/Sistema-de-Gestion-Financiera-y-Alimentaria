@@ -27,13 +27,17 @@ import { registrarLibroMovimiento } from "./finanzas.service";
 import { moverStock } from "./stock.service";
 import { calcularPeriodosCuotas } from "./tarjetas.service";
 
-async function generarSiguienteNumeroCompra(tx: DbTransaction): Promise<{
+async function generarSiguienteNumeroCompra(
+  tx: DbTransaction,
+  hogarId: number
+): Promise<{
   numero: number;
   numeroFormateado: string;
 }> {
   const row = await tx
     .select({ maxNum: sql<number>`coalesce(max(${comprasSuper.numero}), 0)`.mapWith(Number) })
     .from(comprasSuper)
+    .where(eq(comprasSuper.hogarId, hogarId))
     .get();
   const numero = (row?.maxNum ?? 0) + 1;
   return {
@@ -53,6 +57,7 @@ export async function obtenerEstadoSupermercado(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor", "integrante"]);
   const per = periodo || getPeriodoActualAR();
+  const hogarId = usuarioAutenticado.hogarId;
 
   const [prods, cats, facturaActiva, cfg, comprasContado, tarjetasActivas] =
     await Promise.all([
@@ -70,13 +75,13 @@ export async function obtenerEstadoSupermercado(
         })
         .from(productos)
         .innerJoin(categorias, eq(productos.categoriaId, categorias.id))
-        .where(eq(productos.activo, true))
+        .where(and(eq(productos.hogarId, hogarId), eq(productos.activo, true)))
         .orderBy(asc(categorias.orden), asc(productos.nombre))
         .all(),
       db
         .select()
         .from(categorias)
-        .where(eq(categorias.activa, true))
+        .where(and(eq(categorias.hogarId, hogarId), eq(categorias.activa, true)))
         .orderBy(asc(categorias.orden))
         .all(),
       db
@@ -86,6 +91,7 @@ export async function obtenerEstadoSupermercado(
         .from(facturasMensuales)
         .where(
           and(
+            eq(facturasMensuales.hogarId, hogarId),
             eq(facturasMensuales.periodo, per),
             eq(facturasMensuales.estado, "emitida")
           )
@@ -94,13 +100,14 @@ export async function obtenerEstadoSupermercado(
       db
         .select()
         .from(configuracionFamiliar)
-        .where(eq(configuracionFamiliar.id, 1))
+        .where(eq(configuracionFamiliar.id, hogarId))
         .get(),
       db
         .select({ total: comprasSuper.total })
         .from(comprasSuper)
         .where(
           and(
+            eq(comprasSuper.hogarId, hogarId),
             eq(comprasSuper.periodo, per),
             eq(comprasSuper.estado, "confirmada"),
             eq(comprasSuper.modalidadPago, "contado")
@@ -112,7 +119,7 @@ export async function obtenerEstadoSupermercado(
         : db
             .select()
             .from(tarjetas)
-            .where(eq(tarjetas.activa, true))
+            .where(and(eq(tarjetas.hogarId, hogarId), eq(tarjetas.activa, true)))
             .orderBy(asc(tarjetas.id))
             .all()
     ]);
@@ -176,6 +183,7 @@ export async function confirmarCompraSupermercado(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(crearCompraSuperSchema, inputSinValidar);
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     const fechaISO = input.fecha ?? new Date().toISOString();
@@ -186,7 +194,7 @@ export async function confirmarCompraSupermercado(
       tarjetaElegida = await tx
         .select()
         .from(tarjetas)
-        .where(eq(tarjetas.id, input.pago.tarjetaId))
+        .where(and(eq(tarjetas.id, input.pago.tarjetaId), eq(tarjetas.hogarId, hogarId)))
         .get();
       if (!tarjetaElegida) {
         throw new ApiError(404, "NO_ENCONTRADO", "La tarjeta seleccionada no existe.");
@@ -214,7 +222,7 @@ export async function confirmarCompraSupermercado(
       const prod = await tx
         .select()
         .from(productos)
-        .where(eq(productos.id, item.productoId))
+        .where(and(eq(productos.id, item.productoId), eq(productos.hogarId, hogarId)))
         .get();
       if (!prod) {
         throw new ApiError(
@@ -241,11 +249,12 @@ export async function confirmarCompraSupermercado(
       });
     }
 
-    const seq = await generarSiguienteNumeroCompra(tx);
+    const seq = await generarSiguienteNumeroCompra(tx, hogarId);
 
     const compra = await tx
       .insert(comprasSuper)
       .values({
+        hogarId,
         numero: seq.numero,
         numeroFormateado: seq.numeroFormateado,
         periodo,
@@ -279,6 +288,7 @@ export async function confirmarCompraSupermercado(
       // Única puerta de cambio de stock usando tx
       await moverStock(tx, {
         productoId: it.productoId,
+        hogarId,
         tipo: "compra_super",
         cantidadConSigno: it.cantidad,
         motivo: `Compra ${compra.numeroFormateado} (${input.comercio})`,
@@ -291,7 +301,7 @@ export async function confirmarCompraSupermercado(
       await tx
         .update(productos)
         .set({ ultimoPrecio: it.precioUnitario })
-        .where(eq(productos.id, it.productoId));
+        .where(and(eq(productos.id, it.productoId), eq(productos.hogarId, hogarId)));
     }
 
     let cuotasGeneradas: Array<typeof cuotasTarjeta.$inferSelect> = [];
@@ -299,6 +309,7 @@ export async function confirmarCompraSupermercado(
       const gastoVario = await tx
         .insert(gastosVarios)
         .values({
+          hogarId,
           periodo,
           fecha: fechaISO,
           descripcion: `Compra Súper ${compra.numeroFormateado} (${input.comercio})`,
@@ -325,6 +336,7 @@ export async function confirmarCompraSupermercado(
         const cuota = await tx
           .insert(cuotasTarjeta)
           .values({
+            hogarId,
             tarjetaId: tarjetaElegida.id,
             gastoVarioId: gastoVario.id,
             numeroCuota: c.numeroCuota,
@@ -341,6 +353,7 @@ export async function confirmarCompraSupermercado(
     }
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       fecha: fechaISO,
       periodo,
       modulo: "Supermercado",
@@ -364,6 +377,7 @@ export async function confirmarCompraSupermercado(
       .from(facturasMensuales)
       .where(
         and(
+          eq(facturasMensuales.hogarId, hogarId),
           eq(facturasMensuales.periodo, periodo),
           eq(facturasMensuales.estado, "emitida")
         )
@@ -372,7 +386,7 @@ export async function confirmarCompraSupermercado(
     const cfg = await tx
       .select({ presupuestoMercaderiaDefault: configuracionFamiliar.presupuestoMercaderiaDefault })
       .from(configuracionFamiliar)
-      .where(eq(configuracionFamiliar.id, 1))
+      .where(eq(configuracionFamiliar.id, hogarId))
       .get();
     const gastadoRow = await tx
       .select({
@@ -381,6 +395,7 @@ export async function confirmarCompraSupermercado(
       .from(comprasSuper)
       .where(
         and(
+          eq(comprasSuper.hogarId, hogarId),
           eq(comprasSuper.periodo, periodo),
           eq(comprasSuper.estado, "confirmada"),
           eq(comprasSuper.modalidadPago, "contado")
@@ -425,11 +440,12 @@ export async function anularCompraSupermercado(
   requireRole(usuarioAutenticado, ["admin"]);
   const input = parseOrThrow(anularCompraSuperSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   return db.transaction(async (tx) => {
     const compra = await tx
       .select()
       .from(comprasSuper)
-      .where(eq(comprasSuper.id, compraId))
+      .where(and(eq(comprasSuper.id, compraId), eq(comprasSuper.hogarId, hogarId)))
       .get();
 
     if (!compra) {
@@ -448,6 +464,7 @@ export async function anularCompraSupermercado(
     for (const it of items) {
       await moverStock(tx, {
         productoId: it.productoId,
+        hogarId,
         tipo: "anulacion_compra",
         cantidadConSigno: -it.cantidad,
         motivo: `Anulación compra ${compra.numeroFormateado}: ${input.motivo}`,
@@ -487,6 +504,7 @@ export async function anularCompraSupermercado(
       .get();
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       periodo: compra.periodo,
       modulo: "Supermercado",
       tipo: "anulacion_compra",
@@ -511,6 +529,7 @@ export async function listarComprasSuper(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const rows = await db
     .select({
       id: comprasSuper.id,
@@ -532,7 +551,11 @@ export async function listarComprasSuper(
     .from(comprasSuper)
     .leftJoin(tarjetas, eq(comprasSuper.tarjetaId, tarjetas.id))
     .innerJoin(usuarios, eq(comprasSuper.usuarioId, usuarios.id))
-    .where(periodo && periodo !== "all" ? eq(comprasSuper.periodo, periodo) : undefined)
+    .where(
+      periodo && periodo !== "all"
+        ? and(eq(comprasSuper.hogarId, hogarId), eq(comprasSuper.periodo, periodo))
+        : eq(comprasSuper.hogarId, hogarId)
+    )
     .orderBy(desc(comprasSuper.fecha), desc(comprasSuper.id))
     .all();
 
@@ -581,7 +604,12 @@ export async function obtenerDetalleCompraSuper(
     .from(comprasSuper)
     .leftJoin(tarjetas, eq(comprasSuper.tarjetaId, tarjetas.id))
     .innerJoin(usuarios, eq(comprasSuper.usuarioId, usuarios.id))
-    .where(eq(comprasSuper.id, compraId))
+    .where(
+      and(
+        eq(comprasSuper.id, compraId),
+        eq(comprasSuper.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!compra) {

@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   ahorrosMovimientos,
@@ -50,6 +50,7 @@ export async function listarUsuarios(
       createdAt: usuarios.createdAt
     })
     .from(usuarios)
+    .where(eq(usuarios.hogarId, usuarioAutenticado.hogarId))
     .orderBy(asc(usuarios.id))
     .all();
 }
@@ -84,6 +85,7 @@ export async function crearUsuario(
   const inserted = await db
     .insert(usuarios)
     .values({
+      hogarId: usuarioAutenticado.hogarId,
       email: emailNorm,
       nombre: input.nombre,
       passwordHash,
@@ -119,7 +121,12 @@ export async function actualizarUsuario(
   const target = await db
     .select()
     .from(usuarios)
-    .where(eq(usuarios.id, targetId))
+    .where(
+      and(
+        eq(usuarios.id, targetId),
+        eq(usuarios.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!target) {
@@ -206,7 +213,12 @@ export async function eliminarUsuario(
   const target = await db
     .select({ id: usuarios.id })
     .from(usuarios)
-    .where(eq(usuarios.id, targetId))
+    .where(
+      and(
+        eq(usuarios.id, targetId),
+        eq(usuarios.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!target) {
@@ -252,7 +264,12 @@ export async function resetearPasswordUsuario(
   const target = await db
     .select({ id: usuarios.id })
     .from(usuarios)
-    .where(eq(usuarios.id, targetId))
+    .where(
+      and(
+        eq(usuarios.id, targetId),
+        eq(usuarios.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!target) {
@@ -280,17 +297,17 @@ export async function obtenerConfiguracionFamiliar(
   let cfg = await db
     .select()
     .from(configuracionFamiliar)
-    .where(eq(configuracionFamiliar.id, 1))
+    .where(eq(configuracionFamiliar.id, usuarioAutenticado.hogarId))
     .get();
 
   if (!cfg) {
     cfg = await db
       .insert(configuracionFamiliar)
       .values({
-        id: 1,
-        nombreHogar: "Familia Manca",
+        id: usuarioAutenticado.hogarId,
+        nombreHogar: `Hogar de ${usuarioAutenticado.nombre.split(" ")[0]}`,
         diaAdministracion: 5,
-        presupuestoMercaderiaDefault: 42000000
+        presupuestoMercaderiaDefault: 0
       })
       .returning()
       .get();
@@ -300,7 +317,7 @@ export async function obtenerConfiguracionFamiliar(
 }
 
 /**
- * Actualiza los parámetros globales del hogar (exclusivo admin).
+ * Actualiza los parámetros globales del hogar del usuario (exclusivo admin).
  * Implementa §7 y §11.2.
  */
 export async function actualizarConfiguracionFamiliar(
@@ -323,7 +340,7 @@ export async function actualizarConfiguracionFamiliar(
         ? { presupuestoMercaderiaDefault: input.presupuestoMercaderiaDefault }
         : {})
     })
-    .where(eq(configuracionFamiliar.id, 1))
+    .where(eq(configuracionFamiliar.id, usuarioAutenticado.hogarId))
     .returning()
     .get();
 

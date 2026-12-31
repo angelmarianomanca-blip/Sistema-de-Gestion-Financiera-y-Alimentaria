@@ -13,7 +13,9 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
-  ArrowUpRight
+  ArrowUpRight,
+  Target,
+  Plus
 } from "lucide-react";
 import {
   addMonthsToPeriodo,
@@ -33,6 +35,7 @@ import {
 } from "@/components/ui/card";
 import { Grid, Stack, StatusBadge } from "@/components/primitives";
 import { DashboardChartsLazy } from "@/components/dashboard-charts-lazy";
+import { ObjetivoProgressCard } from "@/components/objetivos-ahorro-panel";
 
 export const metadata = {
   title: "Inicio"
@@ -449,7 +452,7 @@ export default async function DashboardPage({
       </section>
 
       {/* 3 TARJETAS EDITORIALES RESPIRABLES (Ingresos, Compromisos, Ahorros) */}
-      <Grid cols={3}>
+      <Grid cols={3} className="stagger-children">
         <Card className="rounded-2xl border-border/80">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between">
@@ -541,6 +544,53 @@ export default async function DashboardPage({
           </CardContent>
         </Card>
       </Grid>
+
+      {/* OBJETIVOS DE AHORRO EN VIVO CON BARRAS DE PORCENTAJE ANIMADAS */}
+      <section className="space-y-3.5 animate-fade-up">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Target className="h-4 w-4 text-warm" />
+              <span className="eyebrow-mono text-warm">METAS DE AHORRO</span>
+            </div>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-normal text-foreground mt-0.5">
+              Tus Objetivos de Ahorro
+            </h2>
+          </div>
+          <Button asChild size="sm" variant="outline" className="rounded-full">
+            <Link href={`/finanzas?periodo=${tablero.periodo}&tab=ahorros`}>
+              <Plus className="h-3.5 w-3.5" />
+              {tablero.objetivosAhorro.length > 0 ? "Gestionar objetivos" : "Crear objetivo"}
+            </Link>
+          </Button>
+        </div>
+
+        {tablero.objetivosAhorro.length === 0 ? (
+          <Card className="rounded-3xl border-dashed border-border/80">
+            <CardContent className="p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-foreground">
+                  Aún no definiste un objetivo de ahorro (ej: Vacaciones)
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Creá tus metas personales o familiares y elegí a cuál destinar tu ahorro cada mes para ver avanzar la barra porcentual.
+                </p>
+              </div>
+              <Button asChild size="sm" variant="warm" className="rounded-full shrink-0">
+                <Link href={`/finanzas?periodo=${tablero.periodo}&tab=ahorros`}>
+                  <Plus className="h-3.5 w-3.5" /> Crear primer objetivo
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 stagger-children">
+            {tablero.objetivosAhorro.slice(0, 4).map((obj) => (
+              <ObjetivoProgressCard key={obj.id} objetivo={obj} compact />
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* PANEL DE ALERTAS VISUALES IN-APP (§3.9 / RF-T2) */}
       <Card className="rounded-3xl border-border/80">

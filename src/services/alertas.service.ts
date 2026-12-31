@@ -43,6 +43,7 @@ export async function obtenerAlertasVisuales(
   const mesNum = Number(mesStr);
   const hoy = getArgentinaDateParts(new Date());
 
+  const hogarId = usuarioAutenticado.hogarId;
   const [faltantes, cfg, tarjetasActivas, eventosMes, excesosPendientes] =
     await Promise.all([
       db
@@ -55,6 +56,7 @@ export async function obtenerAlertasVisuales(
         .from(productos)
         .where(
           and(
+            eq(productos.hogarId, hogarId),
             eq(productos.activo, true),
             lte(productos.existencia, productos.stockMinimo)
           )
@@ -63,16 +65,21 @@ export async function obtenerAlertasVisuales(
       db
         .select()
         .from(configuracionFamiliar)
-        .where(eq(configuracionFamiliar.id, 1))
+        .where(eq(configuracionFamiliar.id, hogarId))
         .get(),
       usuarioAutenticado.rol === "integrante"
         ? Promise.resolve([])
-        : db.select().from(tarjetas).where(eq(tarjetas.activa, true)).all(),
+        : db
+            .select()
+            .from(tarjetas)
+            .where(and(eq(tarjetas.hogarId, hogarId), eq(tarjetas.activa, true)))
+            .all(),
       db
         .select()
         .from(eventosCalendario)
         .where(
           and(
+            eq(eventosCalendario.hogarId, hogarId),
             eq(eventosCalendario.activo, true),
             eq(eventosCalendario.mes, mesNum)
           )
@@ -85,6 +92,7 @@ export async function obtenerAlertasVisuales(
             .from(cierresMercaderia)
             .where(
               and(
+                eq(cierresMercaderia.hogarId, hogarId),
                 eq(cierresMercaderia.resultado, "exceso_alerta"),
                 isNull(cierresMercaderia.alertaAplicadaEnFacturaId)
               )
@@ -200,17 +208,19 @@ export async function obtenerResumenShell(
   const anioNum = Number(anioStr);
   const mesNum = Number(mesStr);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const [cfg, faltantesRow, eventosMes, excesosRow] = await Promise.all([
     db
       .select({ nombreHogar: configuracionFamiliar.nombreHogar })
       .from(configuracionFamiliar)
-      .where(eq(configuracionFamiliar.id, 1))
+      .where(eq(configuracionFamiliar.id, hogarId))
       .get(),
     db
       .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
       .from(productos)
       .where(
         and(
+          eq(productos.hogarId, hogarId),
           eq(productos.activo, true),
           lte(productos.existencia, productos.stockMinimo)
         )
@@ -221,6 +231,7 @@ export async function obtenerResumenShell(
       .from(eventosCalendario)
       .where(
         and(
+          eq(eventosCalendario.hogarId, hogarId),
           eq(eventosCalendario.activo, true),
           eq(eventosCalendario.mes, mesNum)
         )
@@ -233,6 +244,7 @@ export async function obtenerResumenShell(
           .from(cierresMercaderia)
           .where(
             and(
+              eq(cierresMercaderia.hogarId, hogarId),
               eq(cierresMercaderia.resultado, "exceso_alerta"),
               isNull(cierresMercaderia.alertaAplicadaEnFacturaId)
             )
@@ -255,7 +267,7 @@ export async function obtenerResumenShell(
   if (tieneEventosMes) alertasCount += 1;
 
   return {
-    nombreHogar: cfg?.nombreHogar ?? "Familia Manca",
+    nombreHogar: cfg?.nombreHogar ?? "Mi Hogar",
     faltantesCount,
     alertasCount
   };

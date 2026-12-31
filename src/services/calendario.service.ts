@@ -29,16 +29,23 @@ export async function obtenerCalendarioMensual(
   const anio = anioInput && anioInput >= 2020 && anioInput <= 2100 ? anioInput : hoy.year;
   const mes = mesInput && mesInput >= 1 && mesInput <= 12 ? mesInput : hoy.month;
 
+  const hogarId = usuarioAutenticado.hogarId;
+
   const [cfg, eventosActivos, tarjetasActivas] = await Promise.all([
     db
       .select()
       .from(configuracionFamiliar)
-      .where(eq(configuracionFamiliar.id, 1))
+      .where(eq(configuracionFamiliar.id, hogarId))
       .get(),
     db
       .select()
       .from(eventosCalendario)
-      .where(eq(eventosCalendario.activo, true))
+      .where(
+        and(
+          eq(eventosCalendario.hogarId, hogarId),
+          eq(eventosCalendario.activo, true)
+        )
+      )
       .orderBy(asc(eventosCalendario.mes), asc(eventosCalendario.dia))
       .all(),
     usuarioAutenticado.rol === "integrante"
@@ -46,7 +53,7 @@ export async function obtenerCalendarioMensual(
       : db
           .select()
           .from(tarjetas)
-          .where(eq(tarjetas.activa, true))
+          .where(and(eq(tarjetas.hogarId, hogarId), eq(tarjetas.activa, true)))
           .orderBy(asc(tarjetas.id))
           .all()
   ]);
@@ -123,6 +130,7 @@ export async function crearEventoCalendario(
   return db
     .insert(eventosCalendario)
     .values({
+      hogarId: usuarioAutenticado.hogarId,
       titulo: input.titulo,
       tipo: input.tipo,
       dia: input.dia,
@@ -150,7 +158,12 @@ export async function actualizarEventoCalendario(
   const actual = await db
     .select()
     .from(eventosCalendario)
-    .where(eq(eventosCalendario.id, eventoId))
+    .where(
+      and(
+        eq(eventosCalendario.id, eventoId),
+        eq(eventosCalendario.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!actual) {

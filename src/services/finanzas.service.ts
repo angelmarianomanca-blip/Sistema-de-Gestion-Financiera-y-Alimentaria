@@ -7,6 +7,7 @@ import {
   gastosVarios,
   ingresos,
   libroMovimientos,
+  objetivosAhorro,
   tarjetas,
   usuarios
 } from "@/db/schema";
@@ -17,9 +18,11 @@ import {
   actualizarFinanzaSchema,
   crearFinanzaSchema
 } from "@/schemas/finanzas.schema";
+import { listarObjetivosAhorro } from "./objetivos.service";
 import { calcularPeriodosCuotas } from "./tarjetas.service";
 
 export interface LibroMovimientoInput {
+  hogarId: number;
   fecha?: string;
   periodo: string;
   modulo: string;
@@ -42,6 +45,7 @@ export async function registrarLibroMovimiento(
   return tx
     .insert(libroMovimientos)
     .values({
+      hogarId: datos.hogarId,
       fecha: datos.fecha ?? new Date().toISOString(),
       periodo: datos.periodo,
       modulo: datos.modulo,
@@ -66,18 +70,26 @@ export async function obtenerPanelFinanzas(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const per = periodo || getPeriodoActualAR();
+  const hogarId = usuarioAutenticado.hogarId;
 
-  const [ingresosMes, fijos, variosMes, ahorros, tarjetasActivas] =
+  const [ingresosMes, fijos, variosMes, ahorros, tarjetasActivas, objetivos] =
     await Promise.all([
       db
         .select()
         .from(ingresos)
-        .where(and(eq(ingresos.periodo, per), eq(ingresos.activo, true)))
+        .where(
+          and(
+            eq(ingresos.hogarId, hogarId),
+            eq(ingresos.periodo, per),
+            eq(ingresos.activo, true)
+          )
+        )
         .orderBy(desc(ingresos.fecha), desc(ingresos.id))
         .all(),
       db
         .select()
         .from(gastosFijos)
+        .where(eq(gastosFijos.hogarId, hogarId))
         .orderBy(asc(gastosFijos.diaVencimiento), asc(gastosFijos.nombre))
         .all(),
       db
@@ -97,20 +109,42 @@ export async function obtenerPanelFinanzas(
         })
         .from(gastosVarios)
         .leftJoin(tarjetas, eq(gastosVarios.tarjetaId, tarjetas.id))
-        .where(and(eq(gastosVarios.periodo, per), eq(gastosVarios.activo, true)))
+        .where(
+          and(
+            eq(gastosVarios.hogarId, hogarId),
+            eq(gastosVarios.periodo, per),
+            eq(gastosVarios.activo, true)
+          )
+        )
         .orderBy(desc(gastosVarios.fecha), desc(gastosVarios.id))
         .all(),
       db
-        .select()
+        .select({
+          id: ahorrosMovimientos.id,
+          periodo: ahorrosMovimientos.periodo,
+          fecha: ahorrosMovimientos.fecha,
+          tipo: ahorrosMovimientos.tipo,
+          importe: ahorrosMovimientos.importe,
+          descripcion: ahorrosMovimientos.descripcion,
+          facturaId: ahorrosMovimientos.facturaId,
+          objetivoId: ahorrosMovimientos.objetivoId,
+          objetivoNombre: objetivosAhorro.nombre
+        })
         .from(ahorrosMovimientos)
+        .leftJoin(
+          objetivosAhorro,
+          eq(ahorrosMovimientos.objetivoId, objetivosAhorro.id)
+        )
+        .where(eq(ahorrosMovimientos.hogarId, hogarId))
         .orderBy(desc(ahorrosMovimientos.fecha), desc(ahorrosMovimientos.id))
         .all(),
       db
         .select()
         .from(tarjetas)
-        .where(eq(tarjetas.activa, true))
+        .where(and(eq(tarjetas.hogarId, hogarId), eq(tarjetas.activa, true)))
         .orderBy(asc(tarjetas.id))
-        .all()
+        .all(),
+      listarObjetivosAhorro(usuarioAutenticado, false)
     ]);
 
   const totalIngresos = ingresosMes.reduce((acc, i) => acc + i.importe, 0);
@@ -138,6 +172,7 @@ export async function obtenerPanelFinanzas(
     gastosFijos: fijos,
     gastosVarios: variosMes,
     ahorrosMovimientos: ahorros,
+    objetivosAhorro: objetivos,
     tarjetasActivas
   };
 }
@@ -153,12 +188,14 @@ export async function crearMovimientoFinanciero(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(crearFinanzaSchema, inputSinValidar);
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     if (input.entidad === "ingreso") {
       const creado = await tx
         .insert(ingresos)
         .values({
+          hogarId,
           periodo: input.periodo,
           fecha: input.fecha,
           descripcion: input.descripcion,
@@ -171,6 +208,7 @@ export async function crearMovimientoFinanciero(
         .get();
 
       await registrarLibroMovimiento(tx, {
+        hogarId,
         fecha: input.fecha,
         periodo: input.periodo,
         modulo: "Finanzas",
@@ -189,6 +227,7 @@ export async function crearMovimientoFinanciero(
       return tx
         .insert(gastosFijos)
         .values({
+          hogarId,
           nombre: input.nombre,
           categoria: input.categoria,
           importeBase: input.importeBase,
@@ -207,7 +246,7 @@ export async function crearMovimientoFinanciero(
         tarjetaSeleccionada = await tx
           .select()
           .from(tarjetas)
-          .where(eq(tarjetas.id, input.tarjetaId!))
+          .where(and(eq(tarjetas.id, input.tarjetaId!), eq(tarjetas.hogarId, hogarId)))
           .get();
 
         if (!tarjetaSeleccionada) {
@@ -225,6 +264,7 @@ export async function crearMovimientoFinanciero(
       const gasto = await tx
         .insert(gastosVarios)
         .values({
+          hogarId,
           periodo,
           fecha: input.fecha,
           descripcion: input.descripcion,
@@ -256,6 +296,7 @@ export async function crearMovimientoFinanciero(
           const insertedCuota = await tx
             .insert(cuotasTarjeta)
             .values({
+              hogarId,
               tarjetaId: tarjetaSeleccionada.id,
               gastoVarioId: gasto.id,
               numeroCuota: c.numeroCuota,
@@ -272,6 +313,7 @@ export async function crearMovimientoFinanciero(
       }
 
       await registrarLibroMovimiento(tx, {
+        hogarId,
         fecha: input.fecha,
         periodo,
         modulo: input.modalidadPago === "credito" ? "Tarjetas" : "Finanzas",
@@ -292,7 +334,30 @@ export async function crearMovimientoFinanciero(
       return { gasto, cuotasGeneradas };
     }
 
-    // Movimiento de ahorro (aporte_manual o retiro)
+    // Movimiento de ahorro (aporte_manual o retiro), opcionalmente destinado a un Objetivo
+    let objetivoNombre: string | null = null;
+    const objetivoIdFinal = input.objetivoId ?? null;
+    if (objetivoIdFinal !== null) {
+      const obj = await tx
+        .select({ id: objetivosAhorro.id, nombre: objetivosAhorro.nombre, activo: objetivosAhorro.activo })
+        .from(objetivosAhorro)
+        .where(
+          and(
+            eq(objetivosAhorro.id, objetivoIdFinal),
+            eq(objetivosAhorro.hogarId, hogarId)
+          )
+        )
+        .get();
+      if (!obj || !obj.activo) {
+        throw new ApiError(
+          422,
+          "VALIDACION",
+          "El objetivo de ahorro seleccionado no existe o está inactivo."
+        );
+      }
+      objetivoNombre = obj.nombre;
+    }
+
     const importeConSigno =
       input.tipo === "retiro" ? -input.importe : input.importe;
 
@@ -304,13 +369,23 @@ export async function crearMovimientoFinanciero(
           )
         })
         .from(ahorrosMovimientos)
+        .where(
+          objetivoIdFinal !== null
+            ? and(
+                eq(ahorrosMovimientos.hogarId, hogarId),
+                eq(ahorrosMovimientos.objetivoId, objetivoIdFinal)
+              )
+            : eq(ahorrosMovimientos.hogarId, hogarId)
+        )
         .get();
 
       if ((saldoRow?.saldo ?? 0) < input.importe) {
         throw new ApiError(
           422,
           "VALIDACION",
-          "El retiro solicitado supera el saldo disponible en el Fondo de Ahorros."
+          objetivoNombre
+            ? `El retiro solicitado supera el saldo acumulado en "${objetivoNombre}".`
+            : "El retiro solicitado supera el saldo disponible en el Fondo de Ahorros."
         );
       }
     }
@@ -318,23 +393,28 @@ export async function crearMovimientoFinanciero(
     const mov = await tx
       .insert(ahorrosMovimientos)
       .values({
+        hogarId,
         periodo: input.periodo,
         fecha: input.fecha,
         tipo: input.tipo,
         importe: importeConSigno,
         descripcion: input.descripcion,
         facturaId: null,
+        objetivoId: objetivoIdFinal,
         usuarioId: usuarioAutenticado.id
       })
       .returning()
       .get();
 
     await registrarLibroMovimiento(tx, {
+      hogarId,
       fecha: input.fecha,
       periodo: input.periodo,
       modulo: "Ahorros",
       tipo: input.tipo,
-      descripcion: input.descripcion,
+      descripcion: objetivoNombre
+        ? `${input.descripcion} · Objetivo: ${objetivoNombre}`
+        : input.descripcion,
       importe: importeConSigno,
       referenciaTipo: "ahorros_movimientos",
       referenciaId: mov.id,
@@ -357,13 +437,14 @@ export async function actualizarEntidadFinanciera(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(actualizarFinanzaSchema, inputSinValidar);
+  const hogarId = usuarioAutenticado.hogarId;
 
   return db.transaction(async (tx) => {
     if (input.entidad === "ingreso") {
       const actual = await tx
         .select()
         .from(ingresos)
-        .where(eq(ingresos.id, entidadId))
+        .where(and(eq(ingresos.id, entidadId), eq(ingresos.hogarId, hogarId)))
         .get();
       if (!actual) throw new ApiError(404, "NO_ENCONTRADO", "Ingreso no encontrado.");
 
@@ -375,12 +456,13 @@ export async function actualizarEntidadFinanciera(
           ...(input.importe !== undefined ? { importe: input.importe } : {}),
           ...(input.activo !== undefined ? { activo: input.activo } : {})
         })
-        .where(eq(ingresos.id, entidadId))
+        .where(and(eq(ingresos.id, entidadId), eq(ingresos.hogarId, hogarId)))
         .returning()
         .get();
 
       if (input.activo === false && actual.activo) {
         await registrarLibroMovimiento(tx, {
+          hogarId,
           periodo: actual.periodo,
           modulo: "Finanzas",
           tipo: "baja_ingreso",
@@ -398,7 +480,7 @@ export async function actualizarEntidadFinanciera(
       const actual = await tx
         .select()
         .from(gastosFijos)
-        .where(eq(gastosFijos.id, entidadId))
+        .where(and(eq(gastosFijos.id, entidadId), eq(gastosFijos.hogarId, hogarId)))
         .get();
       if (!actual) {
         throw new ApiError(404, "NO_ENCONTRADO", "Gasto fijo no encontrado.");
@@ -415,7 +497,7 @@ export async function actualizarEntidadFinanciera(
             : {}),
           ...(input.activo !== undefined ? { activo: input.activo } : {})
         })
-        .where(eq(gastosFijos.id, entidadId))
+        .where(and(eq(gastosFijos.id, entidadId), eq(gastosFijos.hogarId, hogarId)))
         .returning()
         .get();
     }
@@ -423,7 +505,7 @@ export async function actualizarEntidadFinanciera(
     const actual = await tx
       .select()
       .from(gastosVarios)
-      .where(eq(gastosVarios.id, entidadId))
+      .where(and(eq(gastosVarios.id, entidadId), eq(gastosVarios.hogarId, hogarId)))
       .get();
     if (!actual) {
       throw new ApiError(404, "NO_ENCONTRADO", "Gasto vario no encontrado.");
@@ -435,7 +517,7 @@ export async function actualizarEntidadFinanciera(
         ...(input.descripcion !== undefined ? { descripcion: input.descripcion } : {}),
         ...(input.activo !== undefined ? { activo: input.activo } : {})
       })
-      .where(eq(gastosVarios.id, entidadId))
+      .where(and(eq(gastosVarios.id, entidadId), eq(gastosVarios.hogarId, hogarId)))
       .returning()
       .get();
 
@@ -446,6 +528,7 @@ export async function actualizarEntidadFinanciera(
         .where(eq(cuotasTarjeta.gastoVarioId, entidadId));
 
       await registrarLibroMovimiento(tx, {
+        hogarId,
         periodo: actual.periodo,
         modulo: "Finanzas",
         tipo: "baja_gasto_vario",
@@ -483,7 +566,7 @@ export async function listarLibroMovimientos(
   const pageSize = Math.min(100, Math.max(1, filtros?.pageSize ?? 30));
   const offset = (page - 1) * pageSize;
 
-  const conditions = [];
+  const conditions = [eq(libroMovimientos.hogarId, usuarioAutenticado.hogarId)];
   if (filtros?.periodo && filtros.periodo !== "all") {
     conditions.push(eq(libroMovimientos.periodo, filtros.periodo));
   }

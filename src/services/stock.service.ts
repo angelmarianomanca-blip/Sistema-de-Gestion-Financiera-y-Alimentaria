@@ -14,6 +14,7 @@ export type TipoMovimientoStock =
 
 export interface MoverStockParams {
   productoId: number;
+  hogarId?: number;
   tipo: TipoMovimientoStock;
   cantidadConSigno: number;
   motivo: string;
@@ -38,6 +39,7 @@ export async function moverStock(
 }> {
   const {
     productoId,
+    hogarId,
     tipo,
     cantidadConSigno,
     motivo,
@@ -57,7 +59,11 @@ export async function moverStock(
   const prod = await tx
     .select()
     .from(productos)
-    .where(eq(productos.id, productoId))
+    .where(
+      hogarId !== undefined
+        ? and(eq(productos.id, productoId), eq(productos.hogarId, hogarId))
+        : eq(productos.id, productoId)
+    )
     .get();
 
   if (!prod) {
@@ -109,6 +115,7 @@ export async function moverStock(
   const mov = await tx
     .insert(movimientosStock)
     .values({
+      hogarId: prod.hogarId,
       productoId,
       tipo,
       cantidad: cantidadConSigno,
@@ -145,6 +152,7 @@ export async function registrarMovimientoStock(
     return db.transaction(async (tx) => {
       return moverStock(tx, {
         productoId,
+        hogarId: usuarioAutenticado.hogarId,
         tipo: "consumo",
         cantidadConSigno: -input.cantidad,
         motivo: input.motivo,
@@ -163,7 +171,12 @@ export async function registrarMovimientoStock(
         activo: productos.activo
       })
       .from(productos)
-      .where(eq(productos.id, productoId))
+      .where(
+        and(
+          eq(productos.id, productoId),
+          eq(productos.hogarId, usuarioAutenticado.hogarId)
+        )
+      )
       .get();
 
     if (!prod) {
@@ -215,7 +228,7 @@ export async function listarMovimientosStock(
   const pageSize = Math.min(100, Math.max(1, filtros?.pageSize ?? 25));
   const offset = (page - 1) * pageSize;
 
-  const conditions = [];
+  const conditions = [eq(movimientosStock.hogarId, usuarioAutenticado.hogarId)];
   if (filtros?.productoId) {
     conditions.push(eq(movimientosStock.productoId, filtros.productoId));
   }

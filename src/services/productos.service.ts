@@ -42,7 +42,8 @@ export async function listarProductos(
 ): Promise<ProductoDTO[]> {
   requireRole(usuarioAutenticado, ["admin", "cogestor", "integrante"]);
 
-  const conditions = [];
+  const hogarId = usuarioAutenticado.hogarId;
+  const conditions = [eq(productos.hogarId, hogarId)];
   if (!filtros?.incluirInactivos) {
     conditions.push(eq(productos.activo, true));
   }
@@ -131,7 +132,12 @@ export async function obtenerProductoDetalle(
     })
     .from(productos)
     .innerJoin(categorias, eq(productos.categoriaId, categorias.id))
-    .where(eq(productos.id, productoId))
+    .where(
+      and(
+        eq(productos.id, productoId),
+        eq(productos.hogarId, usuarioAutenticado.hogarId)
+      )
+    )
     .get();
 
   if (!row) {
@@ -167,11 +173,18 @@ export async function crearProducto(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(crearProductoSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   return db.transaction(async (tx) => {
     const cat = await tx
       .select()
       .from(categorias)
-      .where(and(eq(categorias.id, input.categoriaId), eq(categorias.activa, true)))
+      .where(
+        and(
+          eq(categorias.id, input.categoriaId),
+          eq(categorias.hogarId, hogarId),
+          eq(categorias.activa, true)
+        )
+      )
       .get();
 
     if (!cat) {
@@ -187,6 +200,7 @@ export async function crearProducto(
       const countRow = await tx
         .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
         .from(productos)
+        .where(eq(productos.hogarId, hogarId))
         .get();
       const prefijo = cat.nombre
         .normalize("NFD")
@@ -195,13 +209,15 @@ export async function crearProducto(
         .slice(0, 3)
         .toUpperCase() || "PRD";
       codigoFinal = `${prefijo}-${String((countRow?.cnt ?? 0) + 1).padStart(3, "0")}`;
-      // Garantizar unicidad en caso de colisión
+      // Garantizar unicidad en caso de colisión dentro del hogar
       let intento = 1;
       while (
         await tx
           .select({ id: productos.id })
           .from(productos)
-          .where(eq(productos.codigo, codigoFinal))
+          .where(
+            and(eq(productos.hogarId, hogarId), eq(productos.codigo, codigoFinal))
+          )
           .get()
       ) {
         intento++;
@@ -211,7 +227,12 @@ export async function crearProducto(
       const dup = await tx
         .select({ id: productos.id })
         .from(productos)
-        .where(sql`upper(${productos.codigo}) = ${codigoFinal}`)
+        .where(
+          and(
+            eq(productos.hogarId, hogarId),
+            sql`upper(${productos.codigo}) = ${codigoFinal}`
+          )
+        )
         .get();
       if (dup) {
         throw new ApiError(
@@ -225,6 +246,7 @@ export async function crearProducto(
     const creado = await tx
       .insert(productos)
       .values({
+        hogarId,
         codigo: codigoFinal,
         nombre: input.nombre,
         categoriaId: input.categoriaId,
@@ -273,10 +295,11 @@ export async function actualizarProducto(
   requireRole(usuarioAutenticado, ["admin", "cogestor"]);
   const input = parseOrThrow(actualizarProductoSchema, inputSinValidar);
 
+  const hogarId = usuarioAutenticado.hogarId;
   const actual = await db
     .select()
     .from(productos)
-    .where(eq(productos.id, productoId))
+    .where(and(eq(productos.id, productoId), eq(productos.hogarId, hogarId)))
     .get();
 
   if (!actual) {
@@ -287,7 +310,12 @@ export async function actualizarProducto(
     const dup = await db
       .select({ id: productos.id })
       .from(productos)
-      .where(sql`upper(${productos.codigo}) = ${input.codigo.toUpperCase()}`)
+      .where(
+        and(
+          eq(productos.hogarId, hogarId),
+          sql`upper(${productos.codigo}) = ${input.codigo.toUpperCase()}`
+        )
+      )
       .get();
     if (dup && dup.id !== productoId) {
       throw new ApiError(409, "CODIGO_DUPLICADO", "El código ya está en uso.");
@@ -298,7 +326,9 @@ export async function actualizarProducto(
     const cat = await db
       .select({ id: categorias.id, activa: categorias.activa })
       .from(categorias)
-      .where(eq(categorias.id, input.categoriaId))
+      .where(
+        and(eq(categorias.id, input.categoriaId), eq(categorias.hogarId, hogarId))
+      )
       .get();
     if (!cat || !cat.activa) {
       throw new ApiError(422, "VALIDACION", "La categoría elegida no está activa.");

@@ -392,6 +392,136 @@
   animation: sigfaf-nav-bar 0.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+/* ==========================================================================
+   Sistema Global de Animaciones Fluidas (60fps, GPU-composited, Respeta Reduced Motion)
+   ========================================================================== */
+@keyframes sigfaf-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sigfaf-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sigfaf-dialog-pop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes sigfaf-overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sigfaf-shimmer-flow {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes sigfaf-float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+
+.animate-page-enter {
+  animation: sigfaf-page-enter 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-up {
+  animation: sigfaf-fade-up 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-dialog-pop {
+  animation: sigfaf-dialog-pop 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-overlay-fade {
+  animation: sigfaf-overlay-fade 0.2s ease-out both;
+}
+
+.animate-float-soft {
+  animation: sigfaf-float-soft 3.4s ease-in-out infinite;
+}
+
+/* Cascada orgánica para grillas y listas de tarjetas */
+.stagger-children > * {
+  animation: sigfaf-fade-up 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.stagger-children > *:nth-child(1) { animation-delay: 25ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 70ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 115ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 160ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 205ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 250ms; }
+.stagger-children > *:nth-child(n+7) { animation-delay: 280ms; }
+
+/* Barra de carga de porcentaje para Objetivos de Ahorro (brillo fluido continuo) */
+.goal-bar-fill {
+  position: relative;
+  overflow: hidden;
+  transition: width 0.95s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.goal-bar-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.34) 50%,
+    transparent 100%
+  );
+  animation: sigfaf-shimmer-flow 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-enter,
+  .animate-fade-up,
+  .animate-dialog-pop,
+  .animate-overlay-fade,
+  .animate-float-soft,
+  .stagger-children > *,
+  .goal-bar-fill::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 /* Botón táctil obligatorio RF-S4 >= 44x44px */
 .touch-target-44 {
   min-width: 44px;

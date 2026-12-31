@@ -19,6 +19,7 @@ export const emitirFacturaSchema = z
     presupuestoMercaderia: centavosNoNegativosSchema,
     aplicarDescuentoExcesoAnterior: z.boolean().default(true),
     ahorroPlanificado: centavosNoNegativosSchema.default(0),
+    objetivoAhorroId: z.number().int().positive().optional().nullable(),
     fechaEmision: z.string().optional()
   })
   .strict();
@@ -35,6 +36,7 @@ export const anularFacturaSchema = z
 
 export const cierreMercaderiaSchema = z
   .object({
-    fechaCierre: z.string().optional()
+    fechaCierre: z.string().optional(),
+    objetivoAhorroId: z.number().int().positive().optional().nullable()
   })
   .strict();

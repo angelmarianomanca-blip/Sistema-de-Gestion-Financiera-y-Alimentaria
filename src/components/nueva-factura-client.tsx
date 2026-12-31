@@ -43,6 +43,13 @@ export interface InsumosFacturaDTO {
   totalTarjetasYVarios: number;
   eventosMes: Array<{ id: number; titulo: string; dia: number; mes: number; montoEstimado: number | null }>;
   sugeridoCumpleanos: number;
+  objetivosAhorro: Array<{
+    id: number;
+    nombre: string;
+    porcentaje: number;
+    montoAcumulado: number;
+    montoObjetivo: number;
+  }>;
   alertaExcesoAnterior: { id: number; periodoOrigen: string; montoExceso: number } | null;
 }
 
@@ -77,6 +84,9 @@ export function NuevaFacturaClient({
     Boolean(initialData.alertaExcesoAnterior)
   );
   const [ahorroPlanificado, setAhorroPlanificado] = React.useState(15000000);
+  const [objetivoAhorroId, setObjetivoAhorroId] = React.useState<string>(
+    initialData.objetivosAhorro[0] ? String(initialData.objetivosAhorro[0].id) : ""
+  );
 
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -135,7 +145,8 @@ export function NuevaFacturaClient({
       partidaCumpleanos,
       presupuestoMercaderia,
       aplicarDescuentoExcesoAnterior: aplicarDescuentoExceso,
-      ahorroPlanificado
+      ahorroPlanificado,
+      objetivoAhorroId: objetivoAhorroId ? Number(objetivoAhorroId) : null
     });
     setSubmitting(false);
 
@@ -418,6 +429,35 @@ export function NuevaFacturaClient({
                   onChangeCentavos={setAhorroPlanificado}
                 />
               </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="fac-obj-ahorro">
+                  ¿A qué objetivo destinás el ahorro de este mes?
+                </Label>
+                <select
+                  id="fac-obj-ahorro"
+                  value={objetivoAhorroId}
+                  onChange={(e) => setObjetivoAhorroId(e.target.value)}
+                  className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+                >
+                  <option value="">Fondo General (sin objetivo específico)</option>
+                  {data.objetivosAhorro.map((obj) => (
+                    <option key={obj.id} value={String(obj.id)}>
+                      {obj.nombre} ({obj.porcentaje}% · {formatARS(obj.montoAcumulado)} /{" "}
+                      {formatARS(obj.montoObjetivo)})
+                    </option>
+                  ))}
+                </select>
+                {data.objetivosAhorro.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Podés crear metas como <strong>Vacaciones</strong> desde{" "}
+                    <Link href="/finanzas?tab=ahorros" className="text-primary font-semibold underline">
+                      Finanzas → Fondo de Ahorros
+                    </Link>
+                    .
+                  </p>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -479,7 +519,12 @@ export function NuevaFacturaClient({
                   </div>
                 ) : null}
                 <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
-                  <span>− Ahorro Planificado</span>
+                  <span>
+                    − Ahorro Planificado
+                    {objetivoAhorroId
+                      ? ` (${data.objetivosAhorro.find((o) => String(o.id) === objetivoAhorroId)?.nombre ?? "Objetivo"})`
+                      : ""}
+                  </span>
                   <span className="tabular-money">{formatARS(ahorroPlanificado)}</span>
                 </div>
               </div>

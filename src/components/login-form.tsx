@@ -19,7 +19,8 @@ import {
   EyeOff,
   Mail,
   KeyRound,
-  Sparkles,
+  User,
+  Home,
   Check
 } from "lucide-react";
 import { FamilyLogo } from "@/components/primitives";
@@ -155,15 +156,28 @@ export function LoginForm() {
   const nextUrl = searchParams.get("next") || "/";
   const openOnLoad = searchParams.get("entrar") === "1";
 
-  // Estado del portal de login
-  const [loginOpen, setLoginOpen] = React.useState(openOnLoad);
+  // Estado del portal de login / registro independiente
+  const openRegisterOnLoad = searchParams.get("registro") === "1";
+  const [loginOpen, setLoginOpen] = React.useState(openOnLoad || openRegisterOnLoad);
+  const [authMode, setAuthMode] = React.useState<"login" | "register">(
+    openRegisterOnLoad ? "register" : "login"
+  );
   const [mobileDrawerOpen, setMobileDrawerOpen] = React.useState(false);
+  const [regNombre, setRegNombre] = React.useState("");
+  const [regNombreHogar, setRegNombreHogar] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
+  const [regPasswordConfirm, setRegPasswordConfirm] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const emailRef = React.useRef<HTMLInputElement | null>(null);
+
+  function openAuth(mode: "login" | "register") {
+    setError(null);
+    setAuthMode(mode);
+    setLoginOpen(true);
+  }
 
   // Estado PWA
   const [installTip, setInstallTip] = React.useState(false);
@@ -383,6 +397,53 @@ export function LoginForm() {
     }
   }
 
+  async function submitRegister(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (regNombre.trim().length < 2) {
+      setError("Ingresá tu nombre (al menos 2 caracteres).");
+      return;
+    }
+    if (!email.trim() || !password) {
+      setError("Ingresá tu correo electrónico y contraseña.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("La contraseña debe tener al menos 8 caracteres.");
+      return;
+    }
+    if (password !== regPasswordConfirm) {
+      setError("Las contraseñas no coinciden.");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nombre: regNombre.trim(),
+          nombreHogar: regNombreHogar.trim(),
+          email: email.trim(),
+          password
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(
+          data?.error?.message || "No pudimos crear tu cuenta. Revisá tus datos."
+        );
+        setLoading(false);
+        return;
+      }
+      router.push("/");
+      router.refresh();
+    } catch {
+      setError("Error de conexión con el servidor. Intentá nuevamente.");
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="relative min-h-screen w-full overflow-x-clip bg-[#07100E] text-[#F1F5F2] selection:bg-[#DFB162]/30 selection:text-[#F1F5F2]">
       {/* ====================================================================
@@ -449,7 +510,15 @@ export function LoginForm() {
 
             <button
               type="button"
-              onClick={() => setLoginOpen(true)}
+              onClick={() => openAuth("register")}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DFB162]/40 bg-[#DFB162]/12 hover:bg-[#DFB162]/22 px-3.5 py-1.5 text-[11px] font-semibold text-[#F4DDA8] transition-all active:scale-95"
+            >
+              <span>Crear Cuenta</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openAuth("login")}
               className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] hover:bg-white/14 px-3.5 py-1.5 text-[11px] font-semibold text-[#F1F5F2] transition-all active:scale-95"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-[#1E9E76]" />
@@ -647,10 +716,17 @@ export function LoginForm() {
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <button
                     type="button"
-                    onClick={() => setLoginOpen(true)}
+                    onClick={() => openAuth("login")}
                     className="inline-flex items-center gap-2 rounded-full bg-[#1E9E76] hover:bg-[#24B487] text-white h-11 px-6 text-xs font-bold uppercase tracking-[0.14em] shadow-[0_14px_32px_-6px_rgba(30,158,118,0.65)] transition-all active:scale-95"
                   >
                     Ingresar <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openAuth("register")}
+                    className="inline-flex items-center gap-2 rounded-full border border-[#DFB162]/45 bg-[#DFB162]/15 hover:bg-[#DFB162]/25 text-[#F4DDA8] h-11 px-5 text-xs font-bold uppercase tracking-[0.12em] transition-all active:scale-95"
+                  >
+                    Crear Cuenta
                   </button>
                   <button
                     type="button"
@@ -1135,14 +1211,18 @@ export function LoginForm() {
       </footer>
 
       {/* ====================================================================
-          OVERLAY SPLIT-SCREEN DE INICIO DE SESIÓN (Estilo /login Biblioteca)
+          OVERLAY SPLIT-SCREEN DE ACCESO Y REGISTRO INDEPENDIENTE
           ==================================================================== */}
       {loginOpen ? (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Iniciar sesión en SIGFAF"
-          className="fixed inset-0 z-50 bg-[#07100E] grid grid-cols-1 lg:grid-cols-12 overflow-y-auto"
+          aria-label={
+            authMode === "register"
+              ? "Crear cuenta en SIGFAF"
+              : "Iniciar sesión en SIGFAF"
+          }
+          className="fixed inset-0 z-50 bg-[#07100E] grid grid-cols-1 lg:grid-cols-12 overflow-y-auto animate-overlay-fade"
         >
           {/* Mitad Izquierda: Fotografía atmosférica + cita editorial */}
           <div className="hidden lg:flex lg:col-span-6 relative overflow-hidden flex-col justify-between p-10">
@@ -1164,7 +1244,7 @@ export function LoginForm() {
                   SIGFAF
                 </div>
                 <div className="eyebrow-mono text-[#DFB162] mt-1">
-                  Familia Manca · Hogar Privado
+                  Espacio Personal y Familiar Privado
                 </div>
               </div>
             </div>
@@ -1176,10 +1256,10 @@ export function LoginForm() {
               </p>
               <div className="flex flex-wrap items-center gap-3 text-xs text-[#CAD7D2]">
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-[#1E9E76]" /> Corte Día 28
+                  <Check className="h-3.5 w-3.5 text-[#1E9E76]" /> Tus datos 100% privados
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <Check className="h-3.5 w-3.5 text-[#1E9E76]" /> Alacena 0 ms
+                  <Check className="h-3.5 w-3.5 text-[#1E9E76]" /> Objetivos de Ahorro
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 text-[#1E9E76]" /> PWA Móvil
@@ -1188,7 +1268,7 @@ export function LoginForm() {
             </div>
           </div>
 
-          {/* Mitad Derecha: Puerta de Acceso con inputs oscuros profundos */}
+          {/* Mitad Derecha: Puerta de Acceso / Registro con pestañas */}
           <div className="lg:col-span-6 flex flex-col justify-between px-6 sm:px-12 py-8 min-h-[100svh] bg-[#07100E]">
             <div className="flex items-center justify-between">
               <button
@@ -1203,20 +1283,108 @@ export function LoginForm() {
               </div>
             </div>
 
-            <div className="w-full max-w-md mx-auto py-8 space-y-8">
-              <div className="space-y-2.5">
-                <p className="eyebrow-mono text-[#DFB162]">PUERTA DE ACCESO</p>
+            <div className="w-full max-w-md mx-auto py-6 space-y-6 animate-fade-up">
+              {/* Switcher Iniciar Sesión / Crear Cuenta */}
+              <div className="grid grid-cols-2 rounded-full border border-white/12 bg-[#101D1A] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("login");
+                    setError(null);
+                  }}
+                  className={`h-9 rounded-full text-xs font-bold tracking-wide transition-all ${
+                    authMode === "login"
+                      ? "bg-[#1E9E76] text-white shadow-md"
+                      : "text-[#9FB4AC] hover:text-white"
+                  }`}
+                >
+                  Iniciar Sesión
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode("register");
+                    setError(null);
+                  }}
+                  className={`h-9 rounded-full text-xs font-bold tracking-wide transition-all ${
+                    authMode === "register"
+                      ? "bg-[#1E9E76] text-white shadow-md"
+                      : "text-[#9FB4AC] hover:text-white"
+                  }`}
+                >
+                  Crear Cuenta
+                </button>
+              </div>
+
+              <div className="space-y-2">
+                <p className="eyebrow-mono text-[#DFB162]">
+                  {authMode === "register"
+                    ? "TU ESPACIO PROPIO"
+                    : "PUERTA DE ACCESO"}
+                </p>
                 <h2 className="font-editorial text-4xl sm:text-5xl font-normal text-[#F1F5F2] leading-tight">
-                  Entrar a tu Hogar
+                  {authMode === "register"
+                    ? "Creá tu Cuenta"
+                    : "Entrar a tu Hogar"}
                 </h2>
                 <p className="text-sm text-[#9FB4AC] leading-relaxed">
-                  Ingresá con tu correo familiar para abrir el tablero de
-                  finanzas, tarjetas, alacena y calendario.
+                  {authMode === "register"
+                    ? "Cada cuenta maneja sus propias finanzas, tarjetas, objetivos de ahorro, alacena y roles privados."
+                    : "Ingresá con tu correo para abrir tu tablero personal de finanzas, alacena y objetivos."}
                 </p>
               </div>
 
-              <form noValidate onSubmit={submitLogin} className="space-y-5">
-                <div className="space-y-2">
+              <form
+                noValidate
+                onSubmit={authMode === "register" ? submitRegister : submitLogin}
+                className="space-y-4"
+              >
+                {authMode === "register" ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="sigfaf-reg-nombre"
+                        className="block eyebrow-mono text-[#C7D6D0]"
+                      >
+                        Tu nombre
+                      </label>
+                      <div className="relative">
+                        <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7D948C]" />
+                        <input
+                          id="sigfaf-reg-nombre"
+                          type="text"
+                          autoComplete="name"
+                          required
+                          value={regNombre}
+                          onChange={(e) => setRegNombre(e.target.value)}
+                          placeholder="Ej: Mariano"
+                          className="w-full h-11 rounded-xl bg-[#101D1A] border border-white/12 text-[#F1F5F2] placeholder:text-[#667D75] pl-10 pr-3 text-sm outline-none focus:border-[#1E9E76] focus:ring-2 focus:ring-[#1E9E76]/25 transition-all"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="sigfaf-reg-hogar"
+                        className="block eyebrow-mono text-[#C7D6D0]"
+                      >
+                        Nombre de tu espacio
+                      </label>
+                      <div className="relative">
+                        <Home className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7D948C]" />
+                        <input
+                          id="sigfaf-reg-hogar"
+                          type="text"
+                          value={regNombreHogar}
+                          onChange={(e) => setRegNombreHogar(e.target.value)}
+                          placeholder="Ej: Mi Hogar"
+                          className="w-full h-11 rounded-xl bg-[#101D1A] border border-white/12 text-[#F1F5F2] placeholder:text-[#667D75] pl-10 pr-3 text-sm outline-none focus:border-[#1E9E76] focus:ring-2 focus:ring-[#1E9E76]/25 transition-all"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className="space-y-1.5">
                   <label
                     htmlFor="sigfaf-login-email"
                     className="block eyebrow-mono text-[#C7D6D0]"
@@ -1239,19 +1407,21 @@ export function LoginForm() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   <label
                     htmlFor="sigfaf-login-password"
                     className="block eyebrow-mono text-[#C7D6D0]"
                   >
-                    Contraseña
+                    Contraseña {authMode === "register" ? "(mín. 8 caracteres)" : ""}
                   </label>
                   <div className="relative">
                     <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7D948C]" />
                     <input
                       id="sigfaf-login-password"
                       type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
+                      autoComplete={
+                        authMode === "register" ? "new-password" : "current-password"
+                      }
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
@@ -1277,6 +1447,30 @@ export function LoginForm() {
                   </div>
                 </div>
 
+                {authMode === "register" ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="sigfaf-reg-confirm"
+                      className="block eyebrow-mono text-[#C7D6D0]"
+                    >
+                      Confirmar contraseña
+                    </label>
+                    <div className="relative">
+                      <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#7D948C]" />
+                      <input
+                        id="sigfaf-reg-confirm"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        required
+                        value={regPasswordConfirm}
+                        onChange={(e) => setRegPasswordConfirm(e.target.value)}
+                        placeholder="Repetí tu contraseña"
+                        className="w-full h-12 rounded-xl bg-[#101D1A] border border-white/12 text-[#F1F5F2] placeholder:text-[#667D75] pl-10 pr-4 text-sm outline-none focus:border-[#1E9E76] focus:ring-2 focus:ring-[#1E9E76]/25 transition-all"
+                      />
+                    </div>
+                  </div>
+                ) : null}
+
                 {error ? (
                   <div
                     role="alert"
@@ -1292,7 +1486,13 @@ export function LoginForm() {
                   disabled={loading}
                   className="w-full h-12 rounded-full bg-[#1E9E76] hover:bg-[#24B487] disabled:opacity-60 text-white text-xs font-bold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-2 shadow-[0_16px_34px_-6px_rgba(30,158,118,0.6)] transition-all active:scale-[0.98]"
                 >
-                  {loading ? "Verificando acceso..." : "Iniciar Sesión"}
+                  {loading
+                    ? authMode === "register"
+                      ? "Creando tu espacio..."
+                      : "Verificando acceso..."
+                    : authMode === "register"
+                      ? "Crear Cuenta y Entrar"
+                      : "Iniciar Sesión"}
                   {!loading ? <ArrowRight className="h-4 w-4" /> : null}
                 </button>
               </form>
@@ -1301,7 +1501,7 @@ export function LoginForm() {
             <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-[#7D948C]">
               <span className="inline-flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#1E9E76] shrink-0" />
-                <span>Sesión cifrada con cookie HttpOnly · Familia Manca</span>
+                <span>Sesión cifrada HttpOnly · Datos 100% aislados por cuenta</span>
               </span>
             </div>
           </div>

@@ -28,6 +28,11 @@ import {
   resetearPasswordUsuario
 } from "@/services/usuarios.service";
 import { cambiarPasswordPropia } from "@/services/auth.service";
+import {
+  actualizarObjetivoAhorro,
+  crearObjetivoAhorro,
+  eliminarObjetivoAhorro
+} from "@/services/objetivos.service";
 
 // Adaptadores finos de Server Actions: delegan 100% en src/services/* sin importar db (§10.1)
 
@@ -207,13 +212,46 @@ export async function anularFacturaAction(id: number, payload: unknown) {
   });
 }
 
-export async function cerrarMercaderiaAction(id: number) {
+export async function cerrarMercaderiaAction(
+  id: number,
+  payload?: { objetivoAhorroId?: number | null }
+) {
   return runAuthAction(async (user) => {
-    const res = await cerrarVariableMercaderia(user, id, {});
+    const res = await cerrarVariableMercaderia(user, id, payload ?? {});
     revalidatePath("/facturas");
     revalidatePath(`/facturas/${id}`);
     revalidatePath("/finanzas");
     revalidatePath("/movimientos");
+    revalidatePath("/");
+    return res;
+  });
+}
+
+export async function crearObjetivoAhorroAction(payload: unknown) {
+  return runAuthAction(async (user) => {
+    const res = await crearObjetivoAhorro(user, payload);
+    revalidatePath("/finanzas");
+    revalidatePath("/facturas/nueva");
+    revalidatePath("/");
+    return res;
+  });
+}
+
+export async function actualizarObjetivoAhorroAction(id: number, payload: unknown) {
+  return runAuthAction(async (user) => {
+    const res = await actualizarObjetivoAhorro(user, id, payload);
+    revalidatePath("/finanzas");
+    revalidatePath("/facturas/nueva");
+    revalidatePath("/");
+    return res;
+  });
+}
+
+export async function eliminarObjetivoAhorroAction(id: number) {
+  return runAuthAction(async (user) => {
+    const res = await eliminarObjetivoAhorro(user, id);
+    revalidatePath("/finanzas");
+    revalidatePath("/facturas/nueva");
     revalidatePath("/");
     return res;
   });

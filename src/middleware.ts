@@ -10,7 +10,13 @@ function getSecretKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/manifest.webmanifest", "/sw.js"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/api/auth/login",
+  "/api/auth/register",
+  "/manifest.webmanifest",
+  "/sw.js"
+];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

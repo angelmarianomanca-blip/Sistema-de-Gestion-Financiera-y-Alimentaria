@@ -19,6 +19,7 @@ import {
 } from "@/lib/format";
 import { requireRole, type AuthUser } from "@/lib/session";
 import { obtenerAlertasVisuales } from "./alertas.service";
+import { listarObjetivosAhorro } from "./objetivos.service";
 
 /**
  * Consolida el Tablero Principal (/) para admin/cogestor (Bento Grid 4 KPIs,
@@ -32,6 +33,7 @@ export async function obtenerTablero(
 ) {
   requireRole(usuarioAutenticado, ["admin", "cogestor", "integrante"]);
   const per = periodo || getPeriodoActualAR();
+  const hogarId = usuarioAutenticado.hogarId;
   const [anioStr, mesStr] = per.split("-");
   const anioNum = Number(anioStr);
   const mesNum = Number(mesStr);
@@ -42,7 +44,7 @@ export async function obtenerTablero(
       db
         .select()
         .from(configuracionFamiliar)
-        .where(eq(configuracionFamiliar.id, 1))
+        .where(eq(configuracionFamiliar.id, hogarId))
         .get(),
       db
         .select({
@@ -55,6 +57,7 @@ export async function obtenerTablero(
         .from(productos)
         .where(
           and(
+            eq(productos.hogarId, hogarId),
             eq(productos.activo, true),
             lte(productos.existencia, productos.stockMinimo)
           )
@@ -63,13 +66,14 @@ export async function obtenerTablero(
       db
         .select({ cnt: sql<number>`count(*)`.mapWith(Number) })
         .from(productos)
-        .where(eq(productos.activo, true))
+        .where(and(eq(productos.hogarId, hogarId), eq(productos.activo, true)))
         .get(),
       db
         .select()
         .from(eventosCalendario)
         .where(
           and(
+            eq(eventosCalendario.hogarId, hogarId),
             eq(eventosCalendario.activo, true),
             eq(eventosCalendario.mes, mesNum)
           )
@@ -86,7 +90,7 @@ export async function obtenerTablero(
     return {
       vista: "domestica" as const,
       periodo: per,
-      nombreHogar: cfg?.nombreHogar ?? "Familia Manca",
+      nombreHogar: cfg?.nombreHogar ?? "Mi Hogar",
       alertasVisuales,
       resumenDomestico: {
         cantidadFaltantes: faltantesRows.length,
@@ -107,23 +111,55 @@ export async function obtenerTablero(
     comprasConfirmadas,
     cuotasActivas,
     variosActivos,
-    fijosActivos
+    fijosActivos,
+    objetivosAhorroList
   ] = await Promise.all([
-    db.select().from(ingresos).where(eq(ingresos.activo, true)).all(),
+    db
+      .select()
+      .from(ingresos)
+      .where(and(eq(ingresos.hogarId, hogarId), eq(ingresos.activo, true)))
+      .all(),
     db
       .select()
       .from(facturasMensuales)
-      .where(eq(facturasMensuales.estado, "emitida"))
+      .where(
+        and(
+          eq(facturasMensuales.hogarId, hogarId),
+          eq(facturasMensuales.estado, "emitida")
+        )
+      )
       .all(),
-    db.select().from(ahorrosMovimientos).all(),
+    db
+      .select()
+      .from(ahorrosMovimientos)
+      .where(eq(ahorrosMovimientos.hogarId, hogarId))
+      .all(),
     db
       .select()
       .from(comprasSuper)
-      .where(eq(comprasSuper.estado, "confirmada"))
+      .where(
+        and(
+          eq(comprasSuper.hogarId, hogarId),
+          eq(comprasSuper.estado, "confirmada")
+        )
+      )
       .all(),
-    db.select().from(cuotasTarjeta).where(eq(cuotasTarjeta.activa, true)).all(),
-    db.select().from(gastosVarios).where(eq(gastosVarios.activo, true)).all(),
-    db.select().from(gastosFijos).where(eq(gastosFijos.activo, true)).all()
+    db
+      .select()
+      .from(cuotasTarjeta)
+      .where(and(eq(cuotasTarjeta.hogarId, hogarId), eq(cuotasTarjeta.activa, true)))
+      .all(),
+    db
+      .select()
+      .from(gastosVarios)
+      .where(and(eq(gastosVarios.hogarId, hogarId), eq(gastosVarios.activo, true)))
+      .all(),
+    db
+      .select()
+      .from(gastosFijos)
+      .where(and(eq(gastosFijos.hogarId, hogarId), eq(gastosFijos.activo, true)))
+      .all(),
+    listarObjetivosAhorro(usuarioAutenticado, false)
   ]);
 
   const ingresosMesRows = ingresosAll.filter((i) => i.periodo === per);
@@ -215,7 +251,7 @@ export async function obtenerTablero(
   return {
     vista: "financiera" as const,
     periodo: per,
-    nombreHogar: cfg?.nombreHogar ?? "Familia Manca",
+    nombreHogar: cfg?.nombreHogar ?? "Mi Hogar",
     diaAdministracion: cfg?.diaAdministracion ?? 5,
     kpis: {
       ingresosMes,
@@ -238,6 +274,7 @@ export async function obtenerTablero(
         estadoCierre: facturaActiva?.cierreMercaderiaEstado ?? "abierto"
       }
     },
+    objetivosAhorro: objetivosAhorroList,
     alertasVisuales,
     evolucionSeisMeses,
     distribucionMes

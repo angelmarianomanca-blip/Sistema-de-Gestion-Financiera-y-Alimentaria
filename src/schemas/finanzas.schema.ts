@@ -140,7 +140,8 @@ export const crearMovimientoAhorroSchema = z
     fecha: isoDateTimeSchema,
     tipo: z.enum(["aporte_manual", "retiro"]),
     importe: centavosPositivosSchema,
-    descripcion: z.string().trim().min(3, "Indicá un motivo o concepto.").max(160)
+    descripcion: z.string().trim().min(3, "Indicá un motivo o concepto.").max(160),
+    objetivoId: z.number().int().positive().optional().nullable()
   })
   .strict();
 

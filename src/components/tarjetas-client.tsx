@@ -273,7 +273,7 @@ export function TarjetasClient({
           }
         />
       ) : (
-        <Grid cols={2}>
+        <Grid cols={2} className="stagger-children">
           {tarjetas.map((t) => (
             <Card key={t.id} className={`overflow-hidden rounded-3xl ${!t.activa ? "opacity-65" : ""}`}>
               {/* Cabecera metálica editorial estilo tarjeta privada */}

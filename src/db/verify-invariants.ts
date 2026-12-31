@@ -130,9 +130,9 @@ async function verify() {
   const intRow = await db.select().from(usuarios).where(eq(usuarios.email, "integrante@familia.test")).get();
   assert.ok(adminRow && cogRow && intRow, "Los 3 usuarios semilla deben existir en DB");
 
-  const admin: AuthUser = { id: adminRow.id, email: adminRow.email, nombre: adminRow.nombre, rol: "admin", activo: true };
-  const cogestor: AuthUser = { id: cogRow.id, email: cogRow.email, nombre: cogRow.nombre, rol: "cogestor", activo: true };
-  const integrante: AuthUser = { id: intRow.id, email: intRow.email, nombre: intRow.nombre, rol: "integrante", activo: true };
+  const admin: AuthUser = { id: adminRow.id, hogarId: adminRow.hogarId, email: adminRow.email, nombre: adminRow.nombre, rol: "admin", activo: true };
+  const cogestor: AuthUser = { id: cogRow.id, hogarId: cogRow.hogarId, email: cogRow.email, nombre: cogRow.nombre, rol: "cogestor", activo: true };
+  const integrante: AuthUser = { id: intRow.id, hogarId: intRow.hogarId, email: intRow.email, nombre: intRow.nombre, rol: "integrante", activo: true };
 
   // 3. RBAC: integrante bloqueado con 403 SIN_PERMISO
   await expectApiError(() => obtenerPanelFinanzas(integrante), 403, "SIN_PERMISO", "integrante -> finanzas");

@@ -17,7 +17,8 @@ import {
   CheckCircle2,
   Info,
   Percent,
-  Calculator
+  Calculator,
+  Target
 } from "lucide-react";
 import {
   actualizarFinanzaAction,
@@ -53,6 +54,8 @@ import {
   Stack,
   StatusBadge
 } from "@/components/primitives";
+import { ObjetivosAhorroPanel } from "@/components/objetivos-ahorro-panel";
+import type { ObjetivoAhorroDTO } from "@/services/objetivos.service";
 
 type TabKey = "ingresos" | "fijos" | "varios" | "ahorros";
 
@@ -104,7 +107,10 @@ interface PanelFinanzasData {
     importe: number;
     descripcion: string;
     facturaId: number | null;
+    objetivoId: number | null;
+    objetivoNombre: string | null;
   }>;
+  objetivosAhorro: ObjetivoAhorroDTO[];
   tarjetasActivas: Array<{
     id: number;
     nombre: string;
@@ -170,11 +176,12 @@ export function FinanzasClient({
   const [varioPctInteres, setVarioPctInteres] = React.useState("25");
   const [varioValorCuotaManual, setVarioValorCuotaManual] = React.useState(0);
 
-  // Form Ahorro
+  // Form Ahorro (con selección dinámica de Objetivo destino)
   const [ahorroTipo, setAhorroTipo] = React.useState<"aporte_manual" | "retiro">("aporte_manual");
   const [ahorroDesc, setAhorroDesc] = React.useState("");
   const [ahorroFecha, setAhorroFecha] = React.useState(defaultFechaEnPeriodo);
   const [ahorroImporte, setAhorroImporte] = React.useState(0);
+  const [ahorroObjetivoId, setAhorroObjetivoId] = React.useState<string>("");
 
   const tarjetaSeleccionada = data.tarjetasActivas.find((t) => t.id === varioTarjetaId);
   const diaCompraPreview = Number(varioFecha.split("-")[2] || "1");
@@ -318,7 +325,8 @@ export function FinanzasClient({
       fecha: `${ahorroFecha}T12:00:00-03:00`,
       tipo: ahorroTipo,
       importe: ahorroImporte,
-      descripcion: ahorroDesc
+      descripcion: ahorroDesc,
+      objetivoId: ahorroObjetivoId ? Number(ahorroObjetivoId) : null
     });
     setBusy(false);
     if (!res.ok) {
@@ -327,8 +335,14 @@ export function FinanzasClient({
     }
     setAhorroDesc("");
     setAhorroImporte(0);
+    setAhorroObjetivoId("");
     setModal(null);
-    setFeedback({ type: "ok", text: "Movimiento de Fondo de Ahorros registrado." });
+    setFeedback({
+      type: "ok",
+      text: ahorroObjetivoId
+        ? "Ahorro registrado y acreditado en tu objetivo seleccionado."
+        : "Movimiento de Fondo de Ahorros registrado."
+    });
     router.refresh();
   }
 
@@ -709,59 +723,84 @@ export function FinanzasClient({
         </div>
       ) : null}
 
-      {/* TAB 4: FONDO DE AHORROS */}
+      {/* TAB 4: FONDO DE AHORROS + OBJETIVOS CRUD */}
       {tab === "ahorros" ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Movimientos del Fondo de Ahorros</CardTitle>
-            <CardDescription>
-              Saldo acumulado histórico: <strong className="tabular-money text-emerald-700 dark:text-emerald-400">{formatARS(data.totales.saldoAhorrosAcumulado)}</strong>. Incluye aportes de facturas, sobrantes automáticos de mercadería, aportes manuales y retiros.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-0 overflow-x-auto">
-            {data.ahorrosMovimientos.length === 0 ? (
-              <div className="p-6 text-sm text-muted-foreground">
-                Todavía no hay movimientos en el Fondo de Ahorros.
-              </div>
-            ) : (
-              <table className="w-full text-sm">
-                <thead className="border-y border-border bg-secondary/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-3 text-left font-bold">Fecha</th>
-                    <th className="px-4 py-3 text-left font-bold">Período</th>
-                    <th className="px-4 py-3 text-left font-bold">Origen</th>
-                    <th className="px-4 py-3 text-left font-bold">Concepto</th>
-                    <th className="px-4 py-3 text-right font-bold">Importe</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {data.ahorrosMovimientos.map((a) => {
-                    const meta = getAhorroTipoLabel(a.tipo);
-                    return (
-                      <tr key={a.id} className="hover:bg-secondary/30">
-                        <td className="px-4 py-3 text-xs tabular-money text-muted-foreground">
-                          {formatDateAR(a.fecha)}
-                        </td>
-                        <td className="px-4 py-3 text-xs font-mono">{a.periodo}</td>
-                        <td className="px-4 py-3">
-                          <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
-                        </td>
-                        <td className="px-4 py-3 font-medium">{a.descripcion}</td>
-                        <td
-                          className={`px-4 py-3 text-right font-bold tabular-money ${
-                            a.importe >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
-                          }`}
-                        >
-                          {formatARS(a.importe, true)}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <ObjetivosAhorroPanel
+            objetivos={data.objetivosAhorro}
+            onFeedback={setFeedback}
+            onAportarObjetivo={(obj) => {
+              setAhorroTipo("aporte_manual");
+              setAhorroObjetivoId(String(obj.id));
+              setAhorroDesc(`Aporte del mes para ${obj.nombre}`);
+              setAhorroImporte(0);
+              setModalError(null);
+              setModal("ahorros");
+            }}
+          />
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Movimientos del Fondo de Ahorros</CardTitle>
+              <CardDescription>
+                Saldo acumulado histórico: <strong className="tabular-money text-emerald-700 dark:text-emerald-400">{formatARS(data.totales.saldoAhorrosAcumulado)}</strong>. Incluye aportes de facturas, sobrantes automáticos de mercadería, aportes manuales y retiros.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0 overflow-x-auto">
+              {data.ahorrosMovimientos.length === 0 ? (
+                <div className="p-6 text-sm text-muted-foreground">
+                  Todavía no hay movimientos en el Fondo de Ahorros.
+                </div>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="border-y border-border bg-secondary/50 text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-4 py-3 text-left font-bold">Fecha</th>
+                      <th className="px-4 py-3 text-left font-bold">Período</th>
+                      <th className="px-4 py-3 text-left font-bold">Origen</th>
+                      <th className="px-4 py-3 text-left font-bold">Objetivo</th>
+                      <th className="px-4 py-3 text-left font-bold">Concepto</th>
+                      <th className="px-4 py-3 text-right font-bold">Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {data.ahorrosMovimientos.map((a) => {
+                      const meta = getAhorroTipoLabel(a.tipo);
+                      return (
+                        <tr key={a.id} className="hover:bg-secondary/30 transition-colors">
+                          <td className="px-4 py-3 text-xs tabular-money text-muted-foreground">
+                            {formatDateAR(a.fecha)}
+                          </td>
+                          <td className="px-4 py-3 text-xs font-mono">{a.periodo}</td>
+                          <td className="px-4 py-3">
+                            <StatusBadge tone={meta.tone}>{meta.label}</StatusBadge>
+                          </td>
+                          <td className="px-4 py-3">
+                            {a.objetivoNombre ? (
+                              <StatusBadge tone="warm" className="text-[10px]">
+                                <Target className="h-3 w-3" /> {a.objetivoNombre}
+                              </StatusBadge>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">Fondo general</span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 font-medium">{a.descripcion}</td>
+                          <td
+                            className={`px-4 py-3 text-right font-bold tabular-money ${
+                              a.importe >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-destructive"
+                            }`}
+                          >
+                            {formatARS(a.importe, true)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       ) : null}
 
       {/* MODALES */}
@@ -1204,6 +1243,33 @@ export function FinanzasClient({
               >
                 − Retiro de Ahorro
               </button>
+            </div>
+            {/* Selector dinámico de Objetivo destino */}
+            <div className="space-y-1.5">
+              <Label htmlFor="ahorro-objetivo">
+                {ahorroTipo === "aporte_manual"
+                  ? "¿A qué objetivo destinás este ahorro?"
+                  : "¿De qué objetivo retirás este monto?"}
+              </Label>
+              <select
+                id="ahorro-objetivo"
+                value={ahorroObjetivoId}
+                onChange={(e) => setAhorroObjetivoId(e.target.value)}
+                className="flex h-11 w-full rounded-xl border border-input bg-background px-3 text-sm"
+              >
+                <option value="">Fondo General (sin objetivo específico)</option>
+                {data.objetivosAhorro.map((obj) => (
+                  <option key={obj.id} value={String(obj.id)}>
+                    {obj.nombre} ({obj.porcentaje}% · {formatARS(obj.montoAcumulado)} /{" "}
+                    {formatARS(obj.montoObjetivo)})
+                  </option>
+                ))}
+              </select>
+              {data.objetivosAhorro.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">
+                  Tip: creá objetivos como <strong>Vacaciones</strong> arriba para asignarlos desde acá.
+                </p>
+              ) : null}
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="ahorro-desc">Motivo / Concepto</Label>

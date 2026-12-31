@@ -36,6 +36,11 @@ import {
 
 interface FacturaDetalleData {
   nombreHogar: string;
+  objetivosAhorro?: Array<{
+    id: number;
+    nombre: string;
+    porcentaje: number;
+  }>;
   factura: {
     id: number;
     numeroFormateado: string;
@@ -48,6 +53,7 @@ interface FacturaDetalleData {
     presupuestoMercaderia: number;
     descuentoExcesoAnterior: number;
     ahorroPlanificado: number;
+    objetivoAhorroId?: number | null;
     sobranteNeto: number;
     estado: "emitida" | "anulada";
     cierreMercaderiaEstado: "abierto" | "cerrado";
@@ -106,6 +112,9 @@ export function FacturaDetalleClient({
 }) {
   const router = useRouter();
   const [openCierre, setOpenCierre] = React.useState(false);
+  const [objetivoCierreId, setObjetivoCierreId] = React.useState<string>(
+    data.factura.objetivoAhorroId ? String(data.factura.objetivoAhorroId) : ""
+  );
   const [openAnular, setOpenAnular] = React.useState(false);
   const [motivo, setMotivo] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -119,7 +128,9 @@ export function FacturaDetalleClient({
   async function handleCerrarMercaderia() {
     setBusy(true);
     setFeedback(null);
-    const res = await cerrarMercaderiaAction(factura.id);
+    const res = await cerrarMercaderiaAction(factura.id, {
+      objetivoAhorroId: objetivoCierreId ? Number(objetivoCierreId) : null
+    });
     setBusy(false);
     if (!res.ok) {
       setFeedback({ type: "err", text: res.error.message });
@@ -500,7 +511,26 @@ export function FacturaDetalleClient({
         confirmLabel="Sí, cerrar Variable"
         loading={busy}
         onConfirm={handleCerrarMercaderia}
-      />
+      >
+        {mercaderiaEnVivo.disponible > 0 && (data.objetivosAhorro?.length ?? 0) > 0 ? (
+          <div className="space-y-1.5 pt-2">
+            <Label htmlFor="cierre-obj">¿A qué objetivo destinás este sobrante?</Label>
+            <select
+              id="cierre-obj"
+              value={objetivoCierreId}
+              onChange={(e) => setObjetivoCierreId(e.target.value)}
+              className="flex h-10 w-full rounded-xl border border-input bg-background px-3 text-sm"
+            >
+              <option value="">Fondo General (sin objetivo específico)</option>
+              {data.objetivosAhorro?.map((o) => (
+                <option key={o.id} value={String(o.id)}>
+                  {o.nombre} ({o.porcentaje}%)
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
+      </ConfirmDialog>
 
       {/* DIÁLOGO ANULAR FACTURA CON MOTIVO OBLIGATORIO */}
       <ConfirmDialog

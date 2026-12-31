@@ -9,7 +9,7 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
     <div
       ref={ref}
       className={cn(
-        "min-w-0 max-w-full rounded-2xl border border-border/80 bg-card text-card-foreground shadow-[0_6px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.34)] dark:border-white/[0.09]",
+        "min-w-0 max-w-full rounded-2xl border border-border/80 bg-card text-card-foreground shadow-[0_6px_24px_rgba(0,0,0,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.34)] dark:border-white/[0.09] transition-[transform,border-color,box-shadow] duration-300 ease-out sm:hover:border-primary/30 sm:hover:shadow-[0_14px_34px_-12px_rgba(0,0,0,0.22)] dark:sm:hover:shadow-[0_16px_38px_-12px_rgba(0,0,0,0.55)]",
         className
       )}
       {...props}

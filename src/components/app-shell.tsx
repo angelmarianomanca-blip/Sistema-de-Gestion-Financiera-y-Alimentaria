@@ -467,9 +467,11 @@ export function AppShell({
           </div>
         </header>
 
-        {/* ÁREA DE PÁGINA (con margen seguro inferior para Dock Flotante) */}
+        {/* ÁREA DE PÁGINA (con transición fluida al cambiar de ruta y margen seguro para Dock) */}
         <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-3.5 pt-3 pb-28 sm:px-6 sm:pt-5 lg:pb-10 overflow-x-clip">
-          {children}
+          <div key={pathname} className="animate-page-enter">
+            {children}
+          </div>
         </main>
       </div>
 
